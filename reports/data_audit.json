@@ -1,0 +1,90 @@
+[
+  {
+    "year": 1986,
+    "cutoff_exclusive": "1986-05-31",
+    "history_rows": 10328,
+    "history_max_date": "1986-05-29",
+    "group_matches": 36,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 1990,
+    "cutoff_exclusive": "1990-06-08",
+    "history_rows": 12329,
+    "history_max_date": "1990-06-07",
+    "group_matches": 36,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 1994,
+    "cutoff_exclusive": "1994-06-17",
+    "history_rows": 14772,
+    "history_max_date": "1994-06-12",
+    "group_matches": 36,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 1998,
+    "cutoff_exclusive": "1998-06-10",
+    "history_rows": 17828,
+    "history_max_date": "1998-06-07",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2002,
+    "cutoff_exclusive": "2002-05-31",
+    "history_rows": 21448,
+    "history_max_date": "2002-05-30",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2006,
+    "cutoff_exclusive": "2006-06-09",
+    "history_rows": 25055,
+    "history_max_date": "2006-06-08",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2010,
+    "cutoff_exclusive": "2010-06-11",
+    "history_rows": 28882,
+    "history_max_date": "2010-06-08",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2014,
+    "cutoff_exclusive": "2014-06-12",
+    "history_rows": 32879,
+    "history_max_date": "2014-06-10",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2018,
+    "cutoff_exclusive": "2018-06-14",
+    "history_rows": 36657,
+    "history_max_date": "2018-06-12",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2022,
+    "cutoff_exclusive": "2022-11-20",
+    "history_rows": 40740,
+    "history_max_date": "2022-11-19",
+    "group_matches": 48,
+    "ambiguous_history_rows_excluded": 2
+  },
+  {
+    "year": 2026,
+    "cutoff_exclusive": "2026-06-11",
+    "history_rows": 44475,
+    "history_max_date": "2026-06-10",
+    "group_matches": 72,
+    "ambiguous_history_rows_excluded": 2
+  }
+]

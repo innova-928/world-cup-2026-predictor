@@ -1,0 +1,73 @@
+year,date,team_a,team_b,group,cutoff,p_A_win,p_B_win,p_Draw,prediction,model,actual,score_a,score_b
+2026,2026-06-11,Mexico,South Africa,Group A,2026-06-11,0.85475701,0.02734202,0.11790097,A_win,LogisticRegression,A_win,2,0
+2026,2026-06-11,South Korea,Czech Republic,Group A,2026-06-11,0.41350143,0.31026098,0.27623759,A_win,LogisticRegression,A_win,2,1
+2026,2026-06-12,Canada,Bosnia and Herzegovina,Group B,2026-06-11,0.77890352,0.05765831,0.16343817,A_win,LogisticRegression,Draw,1,1
+2026,2026-06-12,United States,Paraguay,Group D,2026-06-11,0.38152854,0.34049884,0.27797262,A_win,LogisticRegression,A_win,4,1
+2026,2026-06-13,Australia,Turkey,Group D,2026-06-11,0.24724869,0.48553741,0.26721390,B_win,LogisticRegression,A_win,2,0
+2026,2026-06-13,Brazil,Morocco,Group C,2026-06-11,0.36027895,0.36142399,0.27829706,B_win,LogisticRegression,Draw,1,1
+2026,2026-06-13,Haiti,Scotland,Group C,2026-06-11,0.23574374,0.49958563,0.26467063,B_win,LogisticRegression,B_win,0,1
+2026,2026-06-13,Qatar,Switzerland,Group B,2026-06-11,0.10102719,0.69466394,0.20430887,B_win,LogisticRegression,Draw,1,1
+2026,2026-06-14,Germany,Curaçao,Group E,2026-06-11,0.86714025,0.02328101,0.10957874,A_win,LogisticRegression,A_win,7,1
+2026,2026-06-14,Ivory Coast,Ecuador,Group E,2026-06-11,0.22042844,0.51877395,0.26079760,B_win,LogisticRegression,A_win,1,0
+2026,2026-06-14,Netherlands,Japan,Group F,2026-06-11,0.32339479,0.39942376,0.27718145,B_win,LogisticRegression,Draw,2,2
+2026,2026-06-14,Sweden,Tunisia,Group F,2026-06-11,0.44394318,0.28279445,0.27326237,A_win,LogisticRegression,A_win,5,1
+2026,2026-06-15,Belgium,Egypt,Group G,2026-06-11,0.59949639,0.16094471,0.23955891,A_win,LogisticRegression,Draw,1,1
+2026,2026-06-15,Iran,New Zealand,Group G,2026-06-11,0.74366092,0.07463976,0.18169932,A_win,LogisticRegression,Draw,2,2
+2026,2026-06-15,Saudi Arabia,Uruguay,Group H,2026-06-11,0.22964673,0.50715589,0.26319738,B_win,LogisticRegression,Draw,1,1
+2026,2026-06-15,Spain,Cape Verde,Group H,2026-06-11,0.85867491,0.02602824,0.11529685,A_win,LogisticRegression,Draw,0,0
+2026,2026-06-16,Argentina,Algeria,Group J,2026-06-11,0.62882539,0.14129247,0.22988214,A_win,LogisticRegression,A_win,3,0
+2026,2026-06-16,Austria,Jordan,Group J,2026-06-11,0.63977189,0.13422625,0.22600186,A_win,LogisticRegression,A_win,3,1
+2026,2026-06-16,France,Senegal,Group I,2026-06-11,0.58139439,0.17359506,0.24501055,A_win,LogisticRegression,A_win,3,1
+2026,2026-06-16,Iraq,Norway,Group I,2026-06-11,0.19632092,0.55020847,0.25347061,B_win,LogisticRegression,B_win,1,4
+2026,2026-06-17,England,Croatia,Group L,2026-06-11,0.61426699,0.15091680,0.23481621,A_win,LogisticRegression,A_win,4,2
+2026,2026-06-17,Ghana,Panama,Group L,2026-06-11,0.16427297,0.59467832,0.24104871,B_win,LogisticRegression,A_win,1,0
+2026,2026-06-17,Portugal,DR Congo,Group K,2026-06-11,0.71575210,0.08928515,0.19496275,A_win,LogisticRegression,Draw,1,1
+2026,2026-06-17,Uzbekistan,Colombia,Group K,2026-06-11,0.14917934,0.61686656,0.23395410,B_win,LogisticRegression,B_win,1,3
+2026,2026-06-18,Canada,Qatar,Group B,2026-06-11,0.81446660,0.04233145,0.14320194,A_win,LogisticRegression,A_win,6,0
+2026,2026-06-18,Czech Republic,South Africa,Group A,2026-06-11,0.57432441,0.17864365,0.24703195,A_win,LogisticRegression,Draw,1,1
+2026,2026-06-18,Mexico,South Korea,Group A,2026-06-11,0.70294933,0.09634553,0.20070514,A_win,LogisticRegression,A_win,1,0
+2026,2026-06-18,Switzerland,Bosnia and Herzegovina,Group B,2026-06-11,0.64179338,0.13293739,0.22526923,A_win,LogisticRegression,A_win,4,1
+2026,2026-06-19,Brazil,Haiti,Group C,2026-06-11,0.66709497,0.11723154,0.21567349,A_win,LogisticRegression,A_win,3,0
+2026,2026-06-19,Scotland,Morocco,Group C,2026-06-11,0.20163368,0.54314349,0.25522283,B_win,LogisticRegression,B_win,0,1
+2026,2026-06-19,Turkey,Paraguay,Group D,2026-06-11,0.42107417,0.30331034,0.27561548,A_win,LogisticRegression,B_win,0,1
+2026,2026-06-19,United States,Australia,Group D,2026-06-11,0.44573199,0.28121928,0.27304872,A_win,LogisticRegression,A_win,2,0
+2026,2026-06-20,Ecuador,Curaçao,Group E,2026-06-11,0.84065687,0.03228618,0.12705695,A_win,LogisticRegression,Draw,0,0
+2026,2026-06-20,Germany,Ivory Coast,Group E,2026-06-11,0.58229075,0.17295930,0.24474995,A_win,LogisticRegression,A_win,2,1
+2026,2026-06-20,Netherlands,Sweden,Group F,2026-06-11,0.61873009,0.14793888,0.23333102,A_win,LogisticRegression,A_win,5,1
+2026,2026-06-20,Tunisia,Japan,Group F,2026-06-11,0.08845368,0.71728572,0.19426060,B_win,LogisticRegression,B_win,0,4
+2026,2026-06-21,Belgium,Iran,Group G,2026-06-11,0.49235595,0.24163350,0.26601055,A_win,LogisticRegression,Draw,0,0
+2026,2026-06-21,New Zealand,Egypt,Group G,2026-06-11,0.12120126,0.66057788,0.21822086,B_win,LogisticRegression,B_win,1,3
+2026,2026-06-21,Spain,Saudi Arabia,Group H,2026-06-11,0.79895013,0.04878720,0.15226268,A_win,LogisticRegression,A_win,4,0
+2026,2026-06-21,Uruguay,Cape Verde,Group H,2026-06-11,0.62876617,0.14133110,0.22990274,A_win,LogisticRegression,Draw,2,2
+2026,2026-06-22,Argentina,Austria,Group J,2026-06-11,0.70309593,0.09626349,0.20064058,A_win,LogisticRegression,A_win,2,0
+2026,2026-06-22,France,Iraq,Group I,2026-06-11,0.68700692,0.10543163,0.20756146,A_win,LogisticRegression,A_win,3,0
+2026,2026-06-22,Jordan,Algeria,Group J,2026-06-11,0.09108140,0.71245811,0.19646049,B_win,LogisticRegression,B_win,1,2
+2026,2026-06-22,Norway,Senegal,Group I,2026-06-11,0.42793556,0.29708066,0.27498378,A_win,LogisticRegression,A_win,3,2
+2026,2026-06-23,Colombia,DR Congo,Group K,2026-06-11,0.61007859,0.15373345,0.23618797,A_win,LogisticRegression,A_win,1,0
+2026,2026-06-23,England,Ghana,Group L,2026-06-11,0.83194909,0.03550420,0.13254671,A_win,LogisticRegression,Draw,0,0
+2026,2026-06-23,Panama,Croatia,Group L,2026-06-11,0.28067183,0.44635484,0.27297334,B_win,LogisticRegression,B_win,0,1
+2026,2026-06-23,Portugal,Uzbekistan,Group K,2026-06-11,0.72120974,0.08634021,0.19245005,A_win,LogisticRegression,A_win,5,0
+2026,2026-06-24,Bosnia and Herzegovina,Qatar,Group B,2026-06-11,0.42583098,0.29898465,0.27518437,A_win,LogisticRegression,A_win,3,1
+2026,2026-06-24,Czech Republic,Mexico,Group A,2026-06-11,0.07616803,0.74065343,0.18317854,B_win,LogisticRegression,B_win,0,3
+2026,2026-06-24,Morocco,Haiti,Group C,2026-06-11,0.66757116,0.11694356,0.21548529,A_win,LogisticRegression,A_win,4,2
+2026,2026-06-24,Scotland,Brazil,Group C,2026-06-11,0.20206313,0.54257591,0.25536095,B_win,LogisticRegression,B_win,0,3
+2026,2026-06-24,South Africa,South Korea,Group A,2026-06-11,0.14532588,0.62267655,0.23199757,B_win,LogisticRegression,A_win,1,0
+2026,2026-06-24,Switzerland,Canada,Group B,2026-06-11,0.19653123,0.54992724,0.25354153,B_win,LogisticRegression,A_win,2,1
+2026,2026-06-25,Curaçao,Ivory Coast,Group E,2026-06-11,0.06835875,0.75628527,0.17535598,B_win,LogisticRegression,B_win,0,2
+2026,2026-06-25,Ecuador,Germany,Group E,2026-06-11,0.29824921,0.42664311,0.27510768,B_win,LogisticRegression,A_win,2,1
+2026,2026-06-25,Japan,Sweden,Group F,2026-06-11,0.65235076,0.12628780,0.22136144,A_win,LogisticRegression,Draw,1,1
+2026,2026-06-25,Paraguay,Australia,Group D,2026-06-11,0.42455930,0.30013805,0.27530265,A_win,LogisticRegression,Draw,0,0
+2026,2026-06-25,Tunisia,Netherlands,Group F,2026-06-11,0.10480249,0.68809279,0.20710472,B_win,LogisticRegression,B_win,1,3
+2026,2026-06-25,Turkey,United States,Group D,2026-06-11,0.40000130,0.32285047,0.27714823,A_win,LogisticRegression,A_win,3,2
+2026,2026-06-26,Cape Verde,Saudi Arabia,Group H,2026-06-11,0.24335994,0.49025192,0.26638814,B_win,LogisticRegression,Draw,0,0
+2026,2026-06-26,Egypt,Iran,Group G,2026-06-11,0.25834550,0.47226821,0.26938630,B_win,LogisticRegression,Draw,1,1
+2026,2026-06-26,New Zealand,Belgium,Group G,2026-06-11,0.04036107,0.81938768,0.14025125,B_win,LogisticRegression,B_win,1,5
+2026,2026-06-26,Norway,France,Group I,2026-06-11,0.22217271,0.51655933,0.26126796,B_win,LogisticRegression,B_win,1,4
+2026,2026-06-26,Senegal,Iraq,Group I,2026-06-11,0.48382012,0.24867219,0.26750769,A_win,LogisticRegression,A_win,5,0
+2026,2026-06-26,Uruguay,Spain,Group H,2026-06-11,0.09509771,0.70518435,0.19971793,B_win,LogisticRegression,B_win,0,1
+2026,2026-06-27,Algeria,Austria,Group J,2026-06-11,0.45221121,0.27554934,0.27223944,A_win,LogisticRegression,Draw,3,3
+2026,2026-06-27,Colombia,Portugal,Group K,2026-06-11,0.24294240,0.49076015,0.26629745,B_win,LogisticRegression,Draw,0,0
+2026,2026-06-27,Croatia,Ghana,Group L,2026-06-11,0.66883913,0.11617810,0.21498277,A_win,LogisticRegression,A_win,2,1
+2026,2026-06-27,DR Congo,Uzbekistan,Group K,2026-06-11,0.36829395,0.35345121,0.27825484,A_win,LogisticRegression,A_win,3,1
+2026,2026-06-27,Jordan,Argentina,Group J,2026-06-11,0.02477495,0.86248875,0.11273630,B_win,LogisticRegression,B_win,1,3
+2026,2026-06-27,Panama,England,Group L,2026-06-11,0.10598748,0.68604968,0.20796285,B_win,LogisticRegression,B_win,0,2

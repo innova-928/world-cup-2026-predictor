@@ -1,0 +1,49 @@
+year,date,team_a,team_b,group,cutoff,p_A_win,p_B_win,p_Draw,prediction,model
+2022,2022-11-20,Qatar,Ecuador,Group A,2022-11-20,0.55441491,0.18373373,0.26185137,A_win,LogisticRegression
+2022,2022-11-21,England,Iran,Group B,2022-11-20,0.28836515,0.42456557,0.28706928,B_win,LogisticRegression
+2022,2022-11-21,Senegal,Netherlands,Group A,2022-11-20,0.13196818,0.63123627,0.23679555,B_win,LogisticRegression
+2022,2022-11-21,United States,Wales,Group B,2022-11-20,0.56941478,0.17304779,0.25753743,A_win,LogisticRegression
+2022,2022-11-22,Argentina,Saudi Arabia,Group C,2022-11-20,0.87881518,0.01799925,0.10318557,A_win,LogisticRegression
+2022,2022-11-22,Denmark,Tunisia,Group D,2022-11-20,0.46535941,0.25308240,0.28155820,A_win,LogisticRegression
+2022,2022-11-22,France,Australia,Group D,2022-11-20,0.53126953,0.20077774,0.26795273,A_win,LogisticRegression
+2022,2022-11-22,Mexico,Poland,Group C,2022-11-20,0.48344309,0.23816581,0.27839110,A_win,LogisticRegression
+2022,2022-11-23,Belgium,Canada,Group F,2022-11-20,0.56739928,0.17446725,0.25813346,A_win,LogisticRegression
+2022,2022-11-23,Germany,Japan,Group E,2022-11-20,0.41939457,0.29300396,0.28760147,A_win,LogisticRegression
+2022,2022-11-23,Morocco,Croatia,Group F,2022-11-20,0.32947098,0.38016751,0.29036151,B_win,LogisticRegression
+2022,2022-11-23,Spain,Costa Rica,Group E,2022-11-20,0.55829475,0.18094269,0.26076257,A_win,LogisticRegression
+2022,2022-11-24,Brazil,Serbia,Group G,2022-11-20,0.66665690,0.11058276,0.22276034,A_win,LogisticRegression
+2022,2022-11-24,Portugal,Ghana,Group H,2022-11-20,0.80148003,0.04416399,0.15435598,A_win,LogisticRegression
+2022,2022-11-24,Switzerland,Cameroon,Group G,2022-11-20,0.56460286,0.17644512,0.25895203,A_win,LogisticRegression
+2022,2022-11-24,Uruguay,South Korea,Group H,2022-11-20,0.52081596,0.20869823,0.27048581,A_win,LogisticRegression
+2022,2022-11-25,England,United States,Group B,2022-11-20,0.28292248,0.43068753,0.28638999,B_win,LogisticRegression
+2022,2022-11-25,Netherlands,Ecuador,Group A,2022-11-20,0.45995048,0.25762916,0.28242036,A_win,LogisticRegression
+2022,2022-11-25,Qatar,Senegal,Group A,2022-11-20,0.70809461,0.08758679,0.20431860,A_win,LogisticRegression
+2022,2022-11-25,Wales,Iran,Group B,2022-11-20,0.17711251,0.56366237,0.25922512,B_win,LogisticRegression
+2022,2022-11-26,Argentina,Mexico,Group C,2022-11-20,0.78799233,0.04967969,0.16232798,A_win,LogisticRegression
+2022,2022-11-26,France,Denmark,Group D,2022-11-20,0.37261711,0.33675776,0.29062513,A_win,LogisticRegression
+2022,2022-11-26,Poland,Saudi Arabia,Group C,2022-11-20,0.42998574,0.28354371,0.28647055,A_win,LogisticRegression
+2022,2022-11-26,Tunisia,Australia,Group D,2022-11-20,0.40187775,0.30900560,0.28911665,A_win,LogisticRegression
+2022,2022-11-27,Belgium,Morocco,Group F,2022-11-20,0.44162381,0.27333103,0.28504516,A_win,LogisticRegression
+2022,2022-11-27,Croatia,Canada,Group F,2022-11-20,0.50789798,0.21867913,0.27342289,A_win,LogisticRegression
+2022,2022-11-27,Japan,Costa Rica,Group E,2022-11-20,0.39976114,0.31096963,0.28926923,A_win,LogisticRegression
+2022,2022-11-27,Spain,Germany,Group E,2022-11-20,0.44844342,0.26743428,0.28412230,A_win,LogisticRegression
+2022,2022-11-28,Brazil,Switzerland,Group G,2022-11-20,0.75621611,0.06370674,0.18007715,A_win,LogisticRegression
+2022,2022-11-28,Cameroon,Serbia,Group G,2022-11-20,0.10683853,0.67314237,0.22001910,B_win,LogisticRegression
+2022,2022-11-28,Portugal,Uruguay,Group H,2022-11-20,0.41756018,0.29465877,0.28778104,A_win,LogisticRegression
+2022,2022-11-28,South Korea,Ghana,Group H,2022-11-20,0.64224472,0.12515303,0.23260225,A_win,LogisticRegression
+2022,2022-11-29,Ecuador,Senegal,Group A,2022-11-20,0.53348202,0.19911920,0.26739878,A_win,LogisticRegression
+2022,2022-11-29,Iran,United States,Group B,2022-11-20,0.34865425,0.36048551,0.29086023,B_win,LogisticRegression
+2022,2022-11-29,Netherlands,Qatar,Group A,2022-11-20,0.26618513,0.44989766,0.28391721,B_win,LogisticRegression
+2022,2022-11-29,Wales,England,Group B,2022-11-20,0.22894908,0.49488776,0.27616317,B_win,LogisticRegression
+2022,2022-11-30,Australia,Denmark,Group D,2022-11-20,0.21458568,0.51316250,0.27225182,B_win,LogisticRegression
+2022,2022-11-30,Poland,Argentina,Group C,2022-11-20,0.02641880,0.85059379,0.12298740,B_win,LogisticRegression
+2022,2022-11-30,Saudi Arabia,Mexico,Group C,2022-11-20,0.18123624,0.55788544,0.26087832,B_win,LogisticRegression
+2022,2022-11-30,Tunisia,France,Group D,2022-11-20,0.23782252,0.48386557,0.27831192,B_win,LogisticRegression
+2022,2022-12-01,Canada,Morocco,Group F,2022-11-20,0.23941556,0.48190752,0.27867692,B_win,LogisticRegression
+2022,2022-12-01,Costa Rica,Germany,Group E,2022-11-20,0.25297455,0.46548828,0.28153717,B_win,LogisticRegression
+2022,2022-12-01,Croatia,Belgium,Group F,2022-11-20,0.29664029,0.41537069,0.28798903,B_win,LogisticRegression
+2022,2022-12-01,Japan,Spain,Group E,2022-11-20,0.21407733,0.51381951,0.27210316,B_win,LogisticRegression
+2022,2022-12-02,Cameroon,Brazil,Group G,2022-11-20,0.02270674,0.86247931,0.11481395,B_win,LogisticRegression
+2022,2022-12-02,Ghana,Uruguay,Group H,2022-11-20,0.05972886,0.76490751,0.17536363,B_win,LogisticRegression
+2022,2022-12-02,Serbia,Switzerland,Group G,2022-11-20,0.47788475,0.24270436,0.27941089,A_win,LogisticRegression
+2022,2022-12-02,South Korea,Portugal,Group H,2022-11-20,0.16449295,0.58171801,0.25378904,B_win,LogisticRegression

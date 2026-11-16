@@ -1,0 +1,9 @@
+{
+  "unit_tests": 6,
+  "unit_tests_passed": 6,
+  "download_hashes_verified": 14,
+  "date_boundaries_verified": 11,
+  "predictions_verified": 72,
+  "model_cli_smoke_test": "passed",
+  "notebook": "unexecuted walkthrough; underlying scripts executed"
+}
