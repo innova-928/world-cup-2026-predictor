@@ -1,0 +1,89 @@
+{
+  "downloaded_at_utc": "2026-11-16T02:26:22.577870+00:00",
+  "files": [
+    {
+      "file": "results.csv",
+      "url": "https://raw.githubusercontent.com/martj42/international_results/b0948cb558c927c357db4067eac5b37b96d0e4bb/results.csv",
+      "sha256": "09aac809e317f3004c69720a38addb656c49ebb19f1937deab96f96e3362257a",
+      "bytes": 3764347
+    },
+    {
+      "file": "worldcup_1986.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/1986/worldcup.json",
+      "sha256": "66592b1c3f6eebbf45d80dafa44770c5620497e38391f03669c743399ee09155",
+      "bytes": 10083
+    },
+    {
+      "file": "worldcup_1990.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/1990/worldcup.json",
+      "sha256": "72178e69a54155b2793f60f93a46e5f596045cca041d04646ca0f15edaee5828",
+      "bytes": 10434
+    },
+    {
+      "file": "worldcup_1994.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/1994/worldcup.json",
+      "sha256": "5b547fc28ffbfa057ca0ad21093716380a7628a845b56d1681dbc2e3370721e2",
+      "bytes": 9648
+    },
+    {
+      "file": "worldcup_1998.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/1998/worldcup.json",
+      "sha256": "6f3c10cf74f0cc5d7e9d37defc4e2841672b525b02f7416524772af0e5403acc",
+      "bytes": 12150
+    },
+    {
+      "file": "worldcup_2002.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2002/worldcup.json",
+      "sha256": "87514351fa080435594635870732ddc3e31b23a29f097f1f18916011b9cfaa20",
+      "bytes": 12158
+    },
+    {
+      "file": "worldcup_2006.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2006/worldcup.json",
+      "sha256": "5fbf1b945c34e5ec796161b9d62cea288a99e9132612bb028c731bf2a88550cc",
+      "bytes": 14002
+    },
+    {
+      "file": "worldcup_2010.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2010/worldcup.json",
+      "sha256": "a02429be186ba377d4099c79ee00ec57fe1b1926b7b34fc786c4cc671777efb3",
+      "bytes": 13809
+    },
+    {
+      "file": "worldcup_2014.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2014/worldcup.json",
+      "sha256": "a68c6150fca6e37b5e9ff2eba3100ad47241a5c1f6d518a8fabb555260c371a0",
+      "bytes": 24953
+    },
+    {
+      "file": "worldcup_2018.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2018/worldcup.json",
+      "sha256": "6af380e875cc52fe12073ab7862fbe8d3e5505ee029cb84d8b5480bf6d603d11",
+      "bytes": 25333
+    },
+    {
+      "file": "worldcup_2022.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2022/worldcup.json",
+      "sha256": "f4f0499c30076bc8e3702f400765900797fb22212a32aaa8137e1dfc49449a68",
+      "bytes": 25358
+    },
+    {
+      "file": "worldcup_2026.json",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/2026/worldcup.json",
+      "sha256": "0ae2c18109b5aa86bc11928b43586ca430c234804d5bbf808d2c3bf2051ecfca",
+      "bytes": 42736
+    },
+    {
+      "file": "international_results_LICENSE",
+      "url": "https://raw.githubusercontent.com/martj42/international_results/b0948cb558c927c357db4067eac5b37b96d0e4bb/LICENSE",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "bytes": 7048
+    },
+    {
+      "file": "worldcup_LICENSE.md",
+      "url": "https://raw.githubusercontent.com/openfootball/worldcup.json/516d3825c3bd23fdc298c4014e84bde78f2d4965/LICENSE.md",
+      "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+      "bytes": 6555
+    }
+  ]
+}
