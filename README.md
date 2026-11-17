@@ -1,14 +1,14 @@
 # Predicting 2026 FIFA World Cup Match Outcomes
 
-第一个模型已经实现：**Multinomial Logistic Regression（多分类逻辑回归）**。
+Model 1 is implemented: **Multinomial Logistic Regression**.
 
-输入两支国家队，输出 **90分钟＋伤停补时**结束时的 A胜／平局／B胜概率。当前范围是**世界杯小组赛**，不预测淘汰赛晋级。第二个模型尚未实现。
+Given two national teams, the model estimates the probabilities of a **Team A win, draw, and Team B win after 90 minutes plus stoppage time**. The current scope is **World Cup group-stage matches**, not knockout qualification. Model 2 has not been implemented.
 
-本项目在2026世界杯之后开发，采用严格的赛前信息回测（retrospective replay），不是当年赛前发布的预测。所有指标来自实际运行，不预设准确率目标。
+This project was developed after the 2026 World Cup and uses a **retrospective replay of pre-tournament information**. It is not a forecast published before the tournament. All reported metrics come from executed experiments; no target accuracy was assumed in advance.
 
-## 快速运行
+## Quick start
 
-建议 Python 3.12，在本目录打开终端。Windows PowerShell：
+Python 3.12 is recommended. Open a terminal in the project directory. On Windows PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -19,74 +19,77 @@ python -m venv .venv
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 
-macOS/Linux 将 `.venv\Scripts\python` 替换成 `.venv/bin/python`。下载数据需要网络；训练和预测不需要 GitHub 授权、API key 或付费接口。ZIP交付包已经包含下载的数据和训练好的模型，安装依赖后可以直接运行预测命令；从 GitHub 克隆代码则需先下载数据并训练。
+On macOS/Linux, replace `.venv\Scripts\python` with `.venv/bin/python`. Downloading data requires an internet connection. Training and prediction require no GitHub authorization, API key, or paid service.
 
-上述 Argentina–France 是**任意两队预测接口的演示**，不是声明它是2026小组赛赛程。模型固定使用2026开赛前的状态，不能作为今天的球队实时实力预测器。
+The complete ZIP bundle includes the downloaded data and trained model. After installing the dependencies, you can run predictions directly from the extracted project directory. If you clone the source repository, download the data and train the model first.
 
-## 文件与产出
+The Argentina-France example demonstrates an **arbitrary pairing**; it does not claim that this was a scheduled 2026 group-stage match. The model uses frozen pre-tournament team states and is not a live predictor of current team strength.
 
-| 文件 | 用途 |
+## Files and outputs
+
+| File | Purpose |
 |---|---|
-| `src/download_data.py` | 下载公开数据，固定Git版本并保存SHA256 |
-| `src/features.py` | 清洗、球队名称统一、Elo与最近5场特征 |
-| `src/model.py` | 唯一学习模型：逻辑回归；球队A/B交换一致性 |
-| `src/train.py` | 训练、2018验证、2022/2026测试、图表和报告 |
-| `src/predict.py` | 命令行输入任意两支已有历史数据的球队 |
-| `notebooks/model_1_walkthrough.ipynb` | 可按步骤阅读的项目讲解 |
-| `tests/test_pipeline.py` | 时间泄漏、概率一致性、数据质量测试 |
-| `data/sources.lock.json` | 固定来源提交，重复运行使用同一份数据 |
-| `data/download_manifest.json` | 下载时间、原始URL、字节数、校验值 |
-| `models/logistic_regression.joblib` | 训练好的模型与2026赛前球队状态 |
-| `reports/MODEL_REPORT.md` | 实测指标、实验协议和限制 |
-| `reports/worldcup_2026_predictions.csv` | 72场小组赛的三类概率；不含赛果 |
-| `reports/worldcup_2026_scored.csv` | 预测与实际赛果的回测对照 |
-| `reports/metrics.json` | 完整指标、各类别precision/recall/F1 |
-| `reports/data_audit.json` | 每届赛事的数据截止时间和样本数量 |
+| `src/download_data.py` | Download public data, pin Git revisions, and save SHA256 checksums |
+| `src/features.py` | Clean data, normalize team names, and calculate Elo and recent-form features |
+| `src/model.py` | Logistic Regression, the only learned model, with consistent A/B swapping |
+| `src/train.py` | Train, validate on 2018, test on 2022/2026, and generate plots and reports |
+| `src/predict.py` | Command-line predictions for two teams with sufficient historical coverage |
+| `notebooks/model_1_walkthrough.ipynb` | Step-by-step project walkthrough |
+| `tests/test_pipeline.py` | Tests for temporal leakage, probability consistency, and data quality |
+| `data/sources.lock.json` | Pinned source revisions for reproducible downloads |
+| `data/download_manifest.json` | Download timestamp, source URLs, file sizes, and checksums |
+| `models/logistic_regression.joblib` | Trained model and frozen pre-tournament team states for 2026 |
+| `reports/RESULTS.md` | Results summary and usage guide |
+| `reports/MODEL_REPORT.md` | Executed metrics, experimental protocol, and limitations |
+| `reports/worldcup_2026_predictions.csv` | Three-class probabilities for 72 group-stage matches, without actual results |
+| `reports/worldcup_2026_scored.csv` | Predictions compared with actual match results |
+| `reports/metrics.json` | Complete metrics, including per-class precision, recall, and F1 |
+| `reports/data_audit.json` | Information cutoffs and sample counts for each tournament |
 
-## 数据来源与标签口径
+## Data sources and label definitions
 
-1. [martj42/international_results](https://github.com/martj42/international_results)：使用1960年至相应世界杯开赛前的成年男子国家队历史比赛计算Elo和近期状态。原始比分可能包含加时，不含点球大战；只用于赛前历史特征，**不直接用作90分钟训练标签**。
-2. [openfootball/worldcup.json](https://github.com/openfootball/worldcup.json)：1986—2026世界杯赛程和比分。只选择有 `group` 字段的小组赛，用 `score.ft` 或旧版数组比分作为90分钟标签。1986年以来世界杯小组赛无加时；淘汰赛行明确排除。
+1. [martj42/international_results](https://github.com/martj42/international_results): men's senior international results from 1960 up to each tournament's information cutoff are used to compute Elo and recent form. Recorded scores may include extra time but exclude penalty shootouts. These scores are historical inputs and **are not used directly as 90-minute training labels**.
+2. [openfootball/worldcup.json](https://github.com/openfootball/worldcup.json): World Cup fixtures and scores from 1986 through 2026. Only group-stage matches with a `group` field are selected. Labels use `score.ft` or the older score-array format. World Cup group-stage matches in this period do not use extra time; knockout matches are explicitly excluded.
 
-两个来源均声明CC0，原始许可随下载保存。数据由社区维护，不能声称是FIFA认证数据。下载后保留原始文件，不直接修改它们；对冲突重复比分的所有行一并排除，并在审计文件记录数量。当前版本的冲突是1974-02-17 Tahiti–New Caledonia的两条相反赛果。
+Both sources declare CC0 licensing, and their license files are saved with the downloads. These are community-maintained datasets, not certified FIFA feeds. Raw files are preserved as downloaded. All rows belonging to conflicting duplicate results are excluded, and their count is recorded in the audit file. The pinned dataset contains two contradictory results for Tahiti-New Caledonia on February 17, 1974.
 
-国家名称按数据源的继承关系统一，例如West Germany→Germany、Soviet Union→Russia、Yugoslavia→Serbia。它是一项历史数据对齐假设，不代表这些球队在历史上是同一政治实体。
+Team names are normalized according to the source's historical successor conventions, for example West Germany to Germany, Soviet Union to Russia, and Yugoslavia to Serbia. This is a data-alignment assumption, not a claim that the historical teams represented the same political entity.
 
-## 特征如何构建
+## Feature construction
 
-每届世界杯开赛日为排他的信息截止日期，**当天和此后的比赛全部不可用于特征**。整届赛事使用同一份赛前球队状态，后续小组赛不偷看前一轮结果。
+The opening date of each World Cup is an exclusive information cutoff: **matches on or after that date cannot contribute to any feature**. Team states remain frozen throughout the tournament, so predictions for later group matches do not use earlier group-stage results.
 
-| 特征 | 含义 |
+| Feature | Definition |
 |---|---|
-| `elo_diff` | 双方赛前Elo差 |
-| `form_diff` | 最近5场平均积分差，胜3平1负0 |
-| `goals_for_diff` | 最近5场场均进球差 |
-| `goals_against_diff` | 最近5场场均失球差 |
-| `rest_days_diff` | 截止日距上一场比赛天数差，各队上限90天 |
-| `experience_diff` | log(1＋历史比赛场数)之差 |
-| `host_team_diff` | A是否东道主−B是否东道主；2026三支东道主均计入 |
+| `elo_diff` | Team A's pre-tournament Elo minus Team B's |
+| `form_diff` | Difference in average points over the last five matches: win = 3, draw = 1, loss = 0 |
+| `goals_for_diff` | Difference in average goals scored over the last five matches |
+| `goals_against_diff` | Difference in average goals conceded over the last five matches |
+| `rest_days_diff` | Difference in days since each team's last match at the cutoff, capped at 90 days per team |
+| `experience_diff` | Difference in log(1 + number of historical matches) |
+| `host_team_diff` | Whether A is a tournament host minus whether B is a host; all three 2026 hosts qualify |
 
-历史记录同时包括球队作为主队和客队的比赛。Elo初始1500，友谊赛K=20、其他比赛K=40；非中立场给名义主队100分调整。同日Elo先计算再统一更新。这些参数在看测试结果前固定。
+Historical records include each team's home and away matches. Elo starts at 1500, with K = 20 for friendlies and K = 40 for other matches. The nominal home team receives a 100-point adjustment at non-neutral venues. Elo updates for matches on the same date are calculated before being applied together. These constants were fixed before reviewing test results.
 
-`host_team_diff`是赛事东道主身份，不是精确的比赛场地主场优势。后续可增加场地、旅行距离和阵容因素，但本版不包含这些特征。
+`host_team_diff` represents tournament-host status, not a precise stadium-specific home advantage. Venue, travel-distance, and lineup features could be added later but are not included in this version.
 
-## 实验流程
+## Experimental protocol
 
-1. **1986—2014：训练**，在训练折内拟合StandardScaler和Logistic Regression。
-2. **2018：验证**，在C={0.01, 0.1, 1, 10}中选择Log Loss最低的参数。
-3. **2022：历史测试**，固定参数，用1986—2018重训后评估48场小组赛。
-4. **2026：最终回测**，固定参数，用1986—2022重训，赛前历史截止2026-06-11，生成72场小组赛预测后再评分。
+1. **1986-2014: training.** Fit StandardScaler and Logistic Regression within the training partition.
+2. **2018: validation.** Select the lowest-log-loss value of C from {0.01, 0.1, 1, 10}.
+3. **2022: historical test.** Keep the selected parameter fixed, refit on 1986-2018, and evaluate 48 group-stage matches.
+4. **2026: final replay.** Keep the parameter fixed, refit on 1986-2022, and generate predictions for 72 group-stage matches using history strictly before June 11, 2026. Score predictions afterward.
 
-不随机拆分比赛，不在全量数据上拟合标准化器，不根据2022或2026指标再选参数。A/B交换的数据增强仅发生在训练折内；预测时对两个方向的概率取平均，确保交换球队后胜负概率互换、平局概率保持不变。
+Matches are not split randomly. Standardization is not fitted on the full dataset, and parameters are not selected using 2022 or 2026 test metrics. A/B-swapped augmentation occurs only within the training partition. Prediction probabilities are averaged across both orientations so that swapping teams exchanges their win probabilities and preserves the draw probability.
 
-为了判断模型是否有用，报告训练集类别频率的固定概率参考。它没有训练第二种机器学习模型。主要指标是Log Loss，另报告Accuracy、Macro-F1、各类别召回率和混淆矩阵。校准曲线仅用于描述，没有用测试数据做校准。
+A fixed training-set class-frequency reference is reported to assess whether the model adds predictive value. This is not a second learned model. Log Loss is the primary metric; Accuracy, Macro-F1, per-class recall, and confusion matrices are also reported. Calibration plots are descriptive only, and test data are not used to calibrate probabilities.
 
-## 如何解释结果
+## Interpreting the results
 
-概率不是承诺；概率最高的赛果也可能不到50%。对平局的召回率尤其需要关注。世界杯测试场次少，不应根据单次准确率断言模型稳定可靠。此模型也不直接给出冠军概率。
+Probabilities are not guarantees, and the highest-probability outcome may still have a probability below 50%. Pay particular attention to draw recall. World Cup test samples are small, so a single tournament's accuracy is not evidence of stable performance. The model does not directly estimate championship probabilities.
 
-读取joblib仅限本项目生成或你信任的模型文件。当前项目不包含任何账号凭据、用户密码或GitHub token。
+Load only joblib files generated by this project or obtained from a trusted source. The project contains no account credentials, user passwords, or GitHub tokens.
 
-## GitHub上传
+## Repository and complete bundle
 
-推荐仓库名：`world-cup-2026-predictor`。默认建议使用私有仓库。源码、测试、来源锁文件和报告可提交；原始数据和模型已被`.gitignore`排除，克隆后用上述命令重建。上传前先创建空仓库，并把它授权给GitHub连接。
+The project is available in the private [world-cup-2026-predictor repository](https://github.com/innova-928/world-cup-2026-predictor). Source code, tests, source-revision records, and reports are included. Raw data and trained models are excluded from ordinary Git tracking by `.gitignore`; rebuild them using the commands above or extract the complete `world-cup-2026-model-1.zip` bundle available in the repository.
