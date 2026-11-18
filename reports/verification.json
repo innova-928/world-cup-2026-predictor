@@ -1,9 +1,19 @@
 {
-  "unit_tests": 6,
+  "source_files_verified": 14,
+  "notebook_code_cells_executed": 7,
   "unit_tests_passed": 6,
-  "download_hashes_verified": 14,
-  "date_boundaries_verified": 11,
-  "predictions_verified": 72,
-  "model_cli_smoke_test": "passed",
-  "notebook": "unexecuted walkthrough; underlying scripts executed"
+  "replays": {
+    "2018": {
+      "predictions_reproduced": 48,
+      "metrics_reproduced": true
+    },
+    "2022": {
+      "predictions_reproduced": 48,
+      "metrics_reproduced": true
+    },
+    "2026": {
+      "predictions_reproduced": 72,
+      "metrics_reproduced": true
+    }
+  }
 }

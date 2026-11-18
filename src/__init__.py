@@ -1,1 +1,1 @@
-"""World Cup group-stage prediction: Model 1 only."""
+"""An independent Bayesian World Cup prediction project."""

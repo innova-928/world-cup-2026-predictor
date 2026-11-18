@@ -1,37 +1,54 @@
-# Model 1: Logistic Regression — executed results
+# Model 1: Bayesian Modeling — executed results
 
-Target: 90-minute + stoppage-time outcome of a men's World Cup **group-stage** match.
+This independent rebuild uses Bayesian multinomial logistic regression. Model 2 is not implemented.
 
-All team features are frozen strictly before each tournament opens. No in-tournament results update features.
+**Scope:** men's World Cup group-stage results after 90 minutes plus stoppage time.
+**Study status:** retrospective exploratory analysis. Earlier project results for 2022 and 2026 were already viewed; these are not newly untouched tests or pre-event forecasts.
 
-| Evaluation | Matches | Accuracy | Macro-F1 | Log loss | Prior log loss |
-|---|---:|---:|---:|---:|---:|
-| validation_2018 | 48 | 60.4% | 0.444 | 0.933 | 1.061 |
-| test_2022 | 48 | 43.8% | 0.324 | 1.165 | 1.066 |
-| test_2026 | 72 | 62.5% | 0.482 | 0.887 | 1.094 |
+| Replay | Training matches | Evaluation matches | Accuracy | Macro-F1 | Draw recall | Log loss | Reference log loss |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2018 | 348 | 48 | 60.4% | 0.443 | 0.0% | 0.936 | 1.061 |
+| 2022 | 396 | 48 | 41.7% | 0.303 | 0.0% | 1.114 | 1.066 |
+| 2026 | 444 | 72 | 58.3% | 0.452 | 0.0% | 0.887 | 1.094 |
 
-Selected C: **0.1**, selected only by 2018 validation log loss.
+## What the results show
 
-The 2022 log loss is worse than the class-frequency reference in this run. A good 2026 score alone is not evidence of stable performance.
-Inspect draw recall: in the delivered run no match in either holdout has Draw as its highest-probability class. Draw probabilities are still exported.
+- 2018: model log loss is lower (better) than the training-frequency reference; draw recall is 0.0%.
+- 2022: model log loss is higher (worse) than the training-frequency reference; draw recall is 0.0%.
+- 2026: model log loss is lower (better) than the training-frequency reference; draw recall is 0.0%.
 
-## Protocol
-- Initial training: 1986–2014 group-stage matches.
-- Validation: 2018. C grid: 0.01, 0.1, 1, 10. No post-test tuning.
-- 2022 historical test: refit on 1986–2018, evaluate on 2022.
-- 2026 final replay: refit on 1986–2022; all history dates strictly earlier than 2026-06-11.
-- 2026 predictions are exported without result columns. Scoring is a separate subsequent step.
-- The frequency reference uses training labels only and is not a second fitted ML model.
+The reference estimates the training draw rate and divides remaining mass equally between A and B. It is a non-ML benchmark, not a second course model.
+
+## What is Bayesian here?
+- Normal priors are specified for all seven coefficients. A categorical likelihood uses one observation per match.
+- The posterior mode and analytic Hessian define a Gaussian Laplace approximation. Predictions average 4,096 draws from that approximate posterior.
+- This is not MCMC. There are no MCMC chains, R-hat values, or effective sample sizes to report. Mode gradients and Hessian diagnostics are saved instead.
+- A 90% probability interval describes parameter uncertainty conditional on this model, prior, and data; it is not a guarantee about the match outcome.
+
+## Design and interpretation
+- Team A/B swapping exactly exchanges win probabilities and preserves draw probability for every posterior draw.
+- Five signed features enter the win logit. The draw logit has an intercept and an absolute Elo-gap term.
+- Features are scaled using training-only root-mean-square values, without centering. No duplicated or mirrored matches inflate the Bayesian likelihood.
+- Priors, feature settings, and posterior sample count were fixed before this version ran. 2018 is a development replay; no hyperparameter search was performed.
+- Each fit uses only earlier tournaments. Features stay frozen before the opening date of each tournament.
 
 ## Limitations
-- This is a retrospective replay made from the downloaded source revisions, not a prediction published before the tournament.
-- Sources are community-maintained, not certified FIFA feeds. Dates filter out future matches, but historical corrections may have been made later.
-- Only a few hundred World Cup group matches are available for supervised learning; holdout samples are small.
-- Historical form/Elo inputs use recorded international scores, including extra time where present, excluding penalty shootouts. Supervised labels use only World Cup group matches, where extra time does not apply.
-- Host feature indicates tournament co-host status, not stadium-specific travel advantage. Form does not adjust for opponent quality; Elo partly captures strength.
-- Elo begins at 1500 in 1960, K=20 for friendlies and 40 otherwise, home adjustment=100. These constants are fixed a priori, not tuned on holdouts.
-- No injuries, lineups, betting odds, player features, or advanced probability calibration.
-- Draws may rarely be the highest-probability class; inspect per-class recall and the confusion matrix.
-- No claim of betting profitability, causal feature effects, or generalization to knockout matches.
+- Only a few hundred labeled World Cup matches are available; evaluation samples are small and matches are not fully independent.
+- The Gaussian posterior approximation may miss skew or tail behavior. The optimizer diagnostics do not prove approximation accuracy; MCMC cross-checking would be future work.
+- Intervals omit uncertainty in the constructed Elo/form features, source errors, and model specification.
+- Historical international scores can include extra time but exclude shootouts. They are only historical inputs; supervised labels come from group-stage regulation scores.
+- The preserved community datasets are not certified FIFA feeds. Post-event corrections may exist in the snapshot.
+- Historical successor-team names are aligned by a documented convention; this is an approximation.
+- No player lineups, injuries, betting odds, or knockout-advancement predictions are included.
+- A/B nominal labels and tournament-host status do not describe exact stadium home advantage.
 
-See metrics.json for per-class results and data_audit.json for date boundaries.
+## Outputs
+- `metrics.json`: complete class metrics, posterior predictive checks, and numerical diagnostics.
+- `predictions_YEAR.csv`: probabilities and 90% intervals, without observed scores.
+- `scored_YEAR.csv`: predictions with observed outcomes for retrospective analysis.
+- `posterior_coefficients.csv` and `posterior_coefficients.png`: coefficient uncertainty.
+- `data_audit.json`: raw-file hashes, cleaning counts, and temporal boundaries.
+
+## Method references
+- [Stan reference: Laplace approximation](https://mc-stan.org/docs/reference-manual/laplace.html). The implementation here uses NumPy/SciPy, not Stan.
+- [SciPy minimize](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html).

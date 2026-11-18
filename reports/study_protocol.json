@@ -1,0 +1,44 @@
+{
+  "model": "Bayesian symmetric multinomial logistic regression",
+  "course_category": "Bayesian Modeling",
+  "scope": "World Cup group-stage result after 90 minutes plus stoppage time",
+  "status": "Retrospective exploratory analysis; earlier project test outcomes were already viewed",
+  "training_ends": {
+    "2018": 2014,
+    "2022": 2018,
+    "2026": 2022
+  },
+  "hyperparameter_selection": "None: priors and feature settings are fixed before executing this version",
+  "priors": {
+    "win_coefficients": "independent Normal(0, 1)",
+    "draw_intercept": "Normal(0, 1.5)",
+    "draw_absolute_elo_gap": "Normal(0, 1)",
+    "normal_parameterization": "mean, standard deviation"
+  },
+  "posterior": "Gaussian Laplace approximation around the MAP; 4096 draws; seed 4420",
+  "features": [
+    "elo_difference",
+    "recent_points_difference",
+    "recent_goal_balance_difference",
+    "rest_days_difference",
+    "host_difference"
+  ],
+  "feature_settings": {
+    "history_start": "1960-01-01",
+    "elo_initial": 1500,
+    "elo_k": 24,
+    "non_neutral_home_bonus": 60,
+    "recent_window_matches": 10,
+    "minimum_recent_matches": 5,
+    "rest_days_cap": 60
+  },
+  "primary_metric": "Log Loss",
+  "secondary_metrics": [
+    "Accuracy",
+    "Macro-F1",
+    "Draw Recall",
+    "Multiclass Brier Score"
+  ],
+  "uncertainty": "Equal-tail 90% intervals for conditional probabilities under the approximate posterior",
+  "model_2": "Not implemented; a future MLP may use the same data partitions and source features"
+}
