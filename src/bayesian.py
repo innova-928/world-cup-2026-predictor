@@ -1,103 +1,116 @@
-"""Categorical Bayesian regression with a Gaussian Laplace posterior approximation.
-
-The A/B symmetry is part of the likelihood; each match is observed exactly once.
-This is not MCMC and is not a renamed frequentist LogisticRegression estimator.
-"""
+"""Bayesian multinomial logistic regression; Gaussian Laplace approximation."""
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import logsumexp, softmax
+from .data import FEATURES, LABELS, partner
 
-from .data import FEATURES, LABELS
-
-PARAMETERS = [f'win_{feature}' for feature in FEATURES] + ['draw_intercept', 'draw_absolute_elo_gap']
-
-
-def design(x):
-    """Rows index matches, classes (A win/draw/B win), and seven parameters."""
-    x = np.asarray(x, dtype=float)
-    z = np.zeros((len(x), 3, 7))
-    z[:, 0, :5] = x
-    z[:, 2, :5] = -x
-    z[:, 1, 5] = 1
-    z[:, 1, 6] = np.abs(x[:, 0])
-    return z
+PARAMETERS = [f'{outcome}_vs_draw:{feature}' for feature in FEATURES + ['intercept']
+              for outcome in ['team1', 'team2']]
 
 
-def objective(theta, z, y, precision):
-    logits = z @ theta
+def objective(theta, x, y, precision, hessian=False):
+    pair = x @ theta.reshape(x.shape[1], 2)
+    logits = np.column_stack([pair[:, 0], np.zeros(len(x)), pair[:, 1]])
     p = softmax(logits, axis=1)
+    if hessian:
+        h = np.empty((x.shape[1], 2, x.shape[1], 2))
+        h[:, 0, :, 0] = x.T @ ((p[:, 0] * (1-p[:, 0]))[:, None] * x)
+        h[:, 1, :, 1] = x.T @ ((p[:, 2] * (1-p[:, 2]))[:, None] * x)
+        cross = x.T @ ((-p[:, 0] * p[:, 2])[:, None] * x)
+        h[:, 0, :, 1], h[:, 1, :, 0] = cross, cross.T
+        return h.reshape(len(theta), len(theta)) + np.diag(precision)
     loss = np.sum(logsumexp(logits, axis=1) - logits[np.arange(len(y)), y])
-    loss += .5 * np.sum(precision * theta ** 2)
-    expected = np.einsum('nc,nck->nk', p, z)
-    gradient = (expected - z[np.arange(len(y)), y]).sum(axis=0) + precision * theta
-    hessian = (np.einsum('nc,nci,ncj->ij', p, z, z)
-               - expected.T @ expected + np.diag(precision))
-    return float(loss), gradient, hessian
+    gradient = (x.T @ (p[:, [0, 2]] - np.column_stack([y == 0, y == 2]))).ravel()
+    return float(loss + .5*np.sum(precision*theta**2)), gradient + precision*theta
 
 
 class BayesianOutcomeModel:
     def __init__(self, draws=4096, seed=4420):
-        self.draws = draws
-        self.seed = seed
+        if draws < 1:
+            raise ValueError('draws must be positive')
+        self.draws, self.seed = int(draws), int(seed)
 
-    def fit(self, frame):
-        x = frame[FEATURES].to_numpy(dtype=float)
-        if not np.isfinite(x).all() or not len(x):
-            raise ValueError('Training features must be finite and nonempty.')
-        if not frame.target.isin(LABELS).all():
-            raise ValueError('Unrecognized outcome label.')
-        y = np.array([LABELS.index(value) for value in frame.target])
-        # RMS scaling, without centering, preserves exact team-swap symmetry.
-        self.scale = np.sqrt(np.mean(x ** 2, axis=0))
-        self.scale[self.scale < 1e-12] = 1
-        z = design(x / self.scale)
-        self.prior_sd = np.array([1.] * 5 + [1.5, 1.])
-        precision = 1 / self.prior_sd ** 2
-        result = minimize(lambda theta: objective(theta, z, y, precision)[:2],
-                          np.zeros(7), jac=True,
-                          hess=lambda theta: objective(theta, z, y, precision)[2],
-                          method='trust-exact', options={'gtol': 1e-7, 'maxiter': 500})
-        _, gradient, hessian = objective(result.x, z, y, precision)
-        norm = float(np.max(np.abs(gradient)))
-        eigenvalues = np.linalg.eigvalsh(hessian)
-        if norm > 1e-5 or eigenvalues.min() <= 0:
-            raise RuntimeError(f'Posterior mode/Hessian check failed: gradient={norm}.')
+    def standardized(self, frame):
+        values = frame[FEATURES].to_numpy(float)
+        if not np.isfinite(values).all():
+            raise ValueError('Nonfinite features.')
+        return np.column_stack([(values-self.mean)/self.scale, np.ones(len(values))])
+
+    def fit(self, frame, y, neutral):
+        y, neutral = np.asarray(y, dtype=int), np.asarray(neutral, dtype=bool)
+        if len(frame) != len(y) or len(y) != len(neutral) or not len(y) or not np.isin(y, [0, 1, 2]).all():
+            raise ValueError('Invalid training labels or lengths.')
+        # Match the MLP scaler, but do not count mirrored copies as independent observations.
+        augmented, _ = partner.augment(frame[FEATURES], y, neutral)
+        std = partner.Standardizer().fit(augmented)
+        self.mean, self.scale = std.mu.copy(), std.sd.copy()
+        self.prior_sd = np.repeat([1.0]*len(FEATURES) + [1.5], 2)
+        precision = 1/self.prior_sd**2
+        x = self.standardized(frame)
+        result = minimize(objective, np.zeros(len(PARAMETERS)), args=(x, y, precision),
+                          method='trust-exact', jac=True,
+                          hess=lambda t, *args: objective(t, *args, hessian=True),
+                          options={'gtol': 1e-6, 'maxiter': 200})
+        gradient_max = float(np.max(np.abs(result.jac)))
+        h = objective(result.x, x, y, precision, hessian=True)
+        if gradient_max > 1e-4 or np.linalg.eigvalsh(h).min() <= 0:
+            raise RuntimeError(f'MAP fit did not converge: {result.message}; gradient={gradient_max}')
         self.mode = result.x
-        self.covariance = np.linalg.inv(hessian)
-        rng = np.random.default_rng(self.seed)
-        self.posterior_draws = rng.multivariate_normal(self.mode, self.covariance, size=self.draws)
-        self.diagnostics = {'optimizer_success': bool(result.success), 'optimizer_message': str(result.message),
-                            'max_absolute_gradient': norm, 'minimum_hessian_eigenvalue': float(eigenvalues.min()),
-                            'hessian_condition_number': float(eigenvalues.max() / eigenvalues.min()),
-                            'training_matches': len(frame), 'parameters': 7, 'posterior_draws': self.draws,
-                            'inference': 'Laplace Gaussian approximation; not MCMC', 'seed': self.seed}
+        self.cov = np.linalg.inv(h)
+        self.cov = (self.cov+self.cov.T)/2
+        self.posterior = np.random.default_rng(self.seed).multivariate_normal(self.mode, self.cov, size=self.draws)
+        self.diagnostics = {'training_matches': len(y), 'likelihood_observations': len(y),
+                            'scaler_rows_including_mirrors': len(augmented), 'parameters': len(PARAMETERS),
+                            'optimizer_message': str(result.message), 'max_abs_gradient': gradient_max,
+                            'minimum_hessian_eigenvalue': float(np.linalg.eigvalsh(h).min()),
+                            'posterior': 'Gaussian Laplace approximation', 'draws': self.draws, 'seed': self.seed}
         return self
 
-    def samples(self, frame, prior=False):
-        x = frame[FEATURES].to_numpy(dtype=float)
-        if not np.isfinite(x).all():
-            raise ValueError('Prediction features must be finite.')
-        theta = self.posterior_draws
-        if prior:
-            theta = np.random.default_rng(self.seed + 1).normal(size=(self.draws, 7)) * self.prior_sd
-        logits = np.einsum('nck,dk->dnc', design(x / self.scale), theta)
+    @staticmethod
+    def _probabilities(x, theta):
+        weights = theta.reshape(len(theta), x.shape[1], 2).transpose(1, 0, 2).reshape(x.shape[1], -1)
+        pair = (x @ weights).reshape(len(x), len(theta), 2).transpose(1, 0, 2)
+        logits = np.zeros((len(theta), len(x), 3))
+        logits[:, :, 0], logits[:, :, 2] = pair[:, :, 0], pair[:, :, 1]
         return softmax(logits, axis=2)
 
-    def predict(self, frame):
-        samples = self.samples(frame)
-        return samples.mean(axis=0), np.quantile(samples, .05, axis=0), np.quantile(samples, .95, axis=0)
+    def samples(self, frame, neutral, prior=False):
+        neutral = np.asarray(neutral, dtype=bool)
+        if len(neutral) != len(frame):
+            raise ValueError('Neutral flag length mismatch.')
+        theta = (np.random.default_rng(self.seed+1).normal(size=self.posterior.shape)*self.prior_sd
+                 if prior else self.posterior)
+        p = self._probabilities(self.standardized(frame), theta)
+        if neutral.any():
+            mirrored, _ = partner.mirror(frame.loc[neutral, FEATURES])
+            pm = self._probabilities(self.standardized(mirrored), theta)
+            p[:, neutral] = (p[:, neutral]+pm[:, :, ::-1])/2
+        return p
+
+    def predict(self, frame, neutral, batch_size=128):
+        neutral = np.asarray(neutral, dtype=bool)
+        if not len(frame) or len(neutral) != len(frame):
+            raise ValueError('Empty prediction input or neutral flag length mismatch.')
+        means, lower, upper = [], [], []
+        for start in range(0, len(frame), batch_size):
+            p = self.samples(frame.iloc[start:start+batch_size], neutral[start:start+batch_size])
+            means.append(p.mean(axis=0))
+            q = np.quantile(p, [.05, .95], axis=0)
+            lower.append(q[0]); upper.append(q[1])
+        return np.concatenate(means), np.concatenate(lower), np.concatenate(upper)
 
     def save(self, path):
-        np.savez_compressed(path, mode=self.mode, covariance=self.covariance, scale=self.scale,
-                            prior_sd=self.prior_sd, posterior_draws=self.posterior_draws,
-                            seed=np.array(self.seed), features=np.array(FEATURES), labels=np.array(LABELS))
+        np.savez_compressed(path, schema='aligned_v2', features=FEATURES, labels=LABELS,
+                            mean=self.mean, scale=self.scale, prior_sd=self.prior_sd, mode=self.mode,
+                            covariance=self.cov, posterior=self.posterior, seed=self.seed)
 
     @classmethod
     def load(cls, path):
-        with np.load(path, allow_pickle=False) as saved:
-            if list(saved['features']) != FEATURES or list(saved['labels']) != LABELS:
-                raise ValueError('Model feature/label schema mismatch.')
-            model = cls(draws=len(saved['posterior_draws']), seed=int(saved['seed']))
-            for key in ['mode', 'covariance', 'scale', 'prior_sd', 'posterior_draws']:
-                setattr(model, key, saved[key].copy())
+        with np.load(path, allow_pickle=False) as z:
+            if str(z['schema']) != 'aligned_v2' or z['features'].tolist() != FEATURES or z['labels'].tolist() != LABELS:
+                raise ValueError('Incompatible model artifact.')
+            model = cls(len(z['posterior']), int(z['seed']))
+            for name, key in [('mean', 'mean'), ('scale', 'scale'), ('prior_sd', 'prior_sd'),
+                              ('mode', 'mode'), ('cov', 'covariance'), ('posterior', 'posterior')]:
+                setattr(model, name, z[key].copy())
         return model

@@ -1,0 +1,9 @@
+{
+  "direction": "Bayesian minus MLP ensemble; negative favors Bayesian",
+  "mean_rps_difference": -0.0001814787442965743,
+  "iid_bootstrap_q025": -0.00609911305529507,
+  "iid_bootstrap_q975": 0.0053970619443839225,
+  "repetitions": 20000,
+  "seed": 4420,
+  "limitation": "Descriptive paired match bootstrap assumes IID matches; shared teams and tournament dependence violate this. Not an equivalence test."
+}

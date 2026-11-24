@@ -1,161 +1,97 @@
-"""Validate the preserved source snapshot and build pre-tournament features."""
+"""Checksum-pinned data and the partner's unchanged chronological feature pipeline."""
 import hashlib
 import json
-from collections import defaultdict, deque
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from partner import wc_mlp as partner
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = ['elo_difference', 'recent_points_difference', 'recent_goal_balance_difference',
-            'rest_days_difference', 'host_difference']
-LABELS = ['A_win', 'Draw', 'B_win']
-HOSTS = {1986: ['Mexico'], 1990: ['Italy'], 1994: ['United States'], 1998: ['France'],
-         2002: ['Japan', 'South Korea'], 2006: ['Germany'], 2010: ['South Africa'],
-         2014: ['Brazil'], 2018: ['Russia'], 2022: ['Qatar'],
-         2026: ['Canada', 'Mexico', 'United States']}
-ALIASES = {'West Germany': 'Germany', 'Germany FR': 'Germany', 'FR Germany': 'Germany',
-           'Soviet Union': 'Russia', 'USSR': 'Russia', 'Yugoslavia': 'Serbia',
-           'Serbia and Montenegro': 'Serbia', 'USA': 'United States',
-           'United States of America': 'United States', 'Korea Republic': 'South Korea',
-           'Korea DPR': 'North Korea', 'IR Iran': 'Iran', "Côte d'Ivoire": 'Ivory Coast',
-           'Czechia': 'Czech Republic', 'Türkiye': 'Turkey', 'Curacao': 'Curaçao',
-           'Congo DR': 'DR Congo', 'Cape Verde Islands': 'Cape Verde',
-           'Ireland': 'Republic of Ireland', 'Bosnia-Herzegovina': 'Bosnia and Herzegovina',
-           'Bosnia & Herzegovina': 'Bosnia and Herzegovina'}
-
-
-def team_name(value):
-    name = str(value).strip()
-    return ALIASES.get(name, name)
+FEATURES = list(partner.FEATURES)
+LABELS = list(partner.CLASSES)
+PARTNER_SHA256 = '2aadeaa4b26502d9d74014b5b1cf092d09d91bc23c62be002bc5237d83308af6'
 
 
 def verify_sources(root=ROOT):
-    manifest = json.loads((root / 'data/download_manifest.json').read_text(encoding='utf-8'))
-    checked = []
-    for record in manifest['files']:
+    records = json.loads((root / 'data/download_manifest.json').read_text(encoding='utf-8'))['files']
+    for record in records:
         path = root / 'data/raw' / record['file']
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != record['sha256']:
+        if hashlib.sha256(path.read_bytes()).hexdigest() != record['sha256']:
             raise ValueError(f'Source checksum mismatch: {path.name}')
-        checked.append({'file': path.name, 'sha256': digest})
-    return checked
+    if hashlib.sha256((root / 'partner/wc_mlp.py').read_bytes()).hexdigest() != PARTNER_SHA256:
+        raise ValueError('Partner source changed; review the alignment protocol before running.')
+    return records
 
 
-def read_history(path):
-    frame = pd.read_csv(path)
-    required = ['date', 'home_team', 'away_team', 'home_score', 'away_score', 'neutral', 'tournament']
-    if not set(required).issubset(frame.columns):
-        raise ValueError('Historical data schema is incomplete.')
-    if frame[['date', 'home_team', 'away_team']].isna().any().any():
-        raise ValueError('Missing historical match identity.')
-    frame['date'] = pd.to_datetime(frame.date, errors='raise')
-    for column in ['home_team', 'away_team']:
-        frame[column] = frame[column].map(team_name)
-    frame['neutral'] = frame.neutral.astype(str).str.lower().map({'true': True, 'false': False})
-    if frame.neutral.isna().any():
-        raise ValueError('Invalid neutral-venue indicator.')
-    for column in ['home_score', 'away_score']:
-        frame[column] = pd.to_numeric(frame[column], errors='raise')
-    missing_scores = int(frame[['home_score', 'away_score']].isna().any(axis=1).sum())
-    frame = frame.dropna(subset=['home_score', 'away_score']).copy()
-    scores = frame[['home_score', 'away_score']].to_numpy()
-    if not np.isfinite(scores).all() or (scores < 0).any() or (scores != np.floor(scores)).any():
-        raise ValueError('Invalid historical goals.')
-    key = ['date', 'home_team', 'away_team', 'tournament']
-    frame = frame.drop_duplicates(key + ['home_score', 'away_score', 'neutral'])
-    ambiguous = frame.duplicated(key, keep=False)
-    excluded = int(ambiguous.sum())
-    frame = frame.loc[~ambiguous].sort_values(key).reset_index(drop=True)
-    if (frame.home_team == frame.away_team).any():
-        raise ValueError('A historical match has identical teams.')
-    return frame, {'ambiguous_rows_excluded': excluded, 'missing_score_rows_excluded': missing_scores}
-
-
-def read_world_cup(path, year):
-    matches = json.loads(Path(path).read_text(encoding='utf-8'))['matches']
-    cutoff = min(match['date'] for match in matches)
-    records = []
-    for match in matches:
-        if not match.get('group'):
-            continue
-        score = match.get('score')
-        if isinstance(score, dict):
-            score = score.get('ft')
-        known = (isinstance(score, list) and len(score) == 2
-                 and all(type(value) is int and value >= 0 for value in score))
-        target = None if not known else LABELS[0 if score[0] > score[1] else 2 if score[0] < score[1] else 1]
-        records.append({'year': year, 'date': match['date'], 'cutoff': cutoff,
-                        'team_a': team_name(match['team1']), 'team_b': team_name(match['team2']),
-                        'group': match['group'], 'score_a': score[0] if known else None,
-                        'score_b': score[1] if known else None, 'target': target})
-    result = pd.DataFrame(records).sort_values(['date', 'team_a', 'team_b']).reset_index(drop=True)
-    expected = 36 if year < 1998 else 72 if year == 2026 else 48
-    if len(result) != expected or result.duplicated(['date', 'team_a', 'team_b']).any():
-        raise ValueError(f'Unexpected or duplicated group-stage fixtures in {year}.')
-    return result
-
-
-def snapshot(history, cutoff):
-    """Freeze all team information before the first match of a tournament."""
-    boundary = pd.Timestamp(cutoff)
-    past = history[(history.date >= '1960-01-01') & (history.date < boundary)]
-    rating = defaultdict(lambda: 1500.0)
-    recent = defaultdict(lambda: deque(maxlen=10))
-    last = {}
-    for date, day in past.groupby('date', sort=True):
-        changes = defaultdict(float)
-        # Same-day matches use ratings from the start of that date.
-        for match in day.itertuples(index=False):
-            a, b = match.home_team, match.away_team
-            home_bonus = 0 if match.neutral else 60
-            expected = 1 / (1 + 10 ** ((rating[b] - rating[a] - home_bonus) / 400))
-            outcome = 1 if match.home_score > match.away_score else 0 if match.home_score < match.away_score else .5
-            adjustment = 24 * (outcome - expected)
-            changes[a] += adjustment
-            changes[b] -= adjustment
-            for team, goals, conceded in [(a, match.home_score, match.away_score), (b, match.away_score, match.home_score)]:
-                points = 3 if goals > conceded else 1 if goals == conceded else 0
-                recent[team].append((points, float(goals - conceded)))
-                last[team] = date
-        for team, adjustment in changes.items():
-            rating[team] += adjustment
-    states = {team: {'elo': rating[team], 'recent_points': float(np.mean(values, axis=0)[0]),
-                     'recent_goal_balance': float(np.mean(values, axis=0)[1]),
-                     'rest_days': min(60, (boundary - last[team]).days),
-                     'recent_matches': len(values), 'last_match_date': str(last[team].date())}
-              for team, values in recent.items()}
-    audit = {'cutoff_exclusive': str(boundary.date()), 'history_rows': len(past),
-             'latest_history_date': str(past.date.max().date()) if len(past) else None}
-    return states, audit
-
-
-def matchup(states, team_a, team_b, hosts):
-    a, b = team_name(team_a), team_name(team_b)
-    if a == b:
-        raise ValueError('Choose two different teams.')
-    for team in [a, b]:
-        if team not in states or states[team]['recent_matches'] < 5:
-            raise ValueError(f'Insufficient historical data for {team!r}.')
-    values = [states[a][key] - states[b][key]
-              for key in ['elo', 'recent_points', 'recent_goal_balance', 'rest_days']]
-    values.append(int(a in hosts) - int(b in hosts))
-    return dict(zip(FEATURES, values))
+def align_world_cup(test, fixtures):
+    if len(test) != 104 or len(fixtures) != 104:
+        raise ValueError('Expected exactly 104 matches in both World Cup sources.')
+    stages, used = [], set()
+    for r in test.itertuples(index=False):
+        cand = fixtures[(abs((fixtures.date-r.date).dt.days) <= 1) & (
+            ((fixtures.team1 == r.home_team) & (fixtures.team2 == r.away_team)) |
+            ((fixtures.team1 == r.away_team) & (fixtures.team2 == r.home_team)))]
+        if len(cand) != 1 or cand.index[0] in used:
+            raise ValueError(f'Missing, ambiguous or reused fixture: {r.home_team}-{r.away_team}')
+        c = cand.iloc[0]
+        scores = (c.score1, c.score2) if c.team1 == r.home_team else (c.score2, c.score1)
+        if scores != (r.home_score, r.away_score):
+            raise ValueError(f'Score mismatch: {r.home_team}-{r.away_team}')
+        used.add(cand.index[0])
+        stages.append(c.stage)
+    if stages.count('group') != 72 or stages.count('knockout') != 32:
+        raise ValueError('Unexpected stage counts.')
+    return np.array(stages)
 
 
 def build(root=ROOT):
-    checksums = verify_sources(root)
-    history, cleaning = read_history(root / 'data/raw/results.csv')
-    rows, snapshots, audits = [], {}, []
-    for year in HOSTS:
-        fixtures = read_world_cup(root / f'data/raw/worldcup_{year}.json', year)
-        states, audit = snapshot(history, fixtures.cutoff.iloc[0])
-        snapshots[year] = states
-        audits.append({'year': year, 'matches': len(fixtures), **audit})
-        for record in fixtures.to_dict('records'):
-            rows.append({**record, **matchup(states, record['team_a'], record['team_b'], HOSTS[year])})
-    frame = pd.DataFrame(rows)
-    if frame.target.isna().any():
-        raise ValueError('This retrospective experiment requires complete group-stage labels.')
-    return frame, snapshots, {'sources_verified': checksums, 'cleaning': cleaning, 'tournaments': audits}
+    records = verify_sources(root)
+    df = partner.load_results(root / 'data/raw/results.csv')
+    x, y, _ = partner.build_features(df)
+    neutral = df.neutral.to_numpy(bool)
+    masks = {
+        'train': ((df.date >= partner.TRAIN_START) & (df.date < partner.VAL_START)).to_numpy(),
+        'validation': ((df.date >= partner.VAL_START) & (df.date < partner.TEST_START)).to_numpy(),
+        'test': ((df.tournament == 'FIFA World Cup') & (df.date >= partner.TEST_START) &
+                 (df.date <= partner.TEST_END)).to_numpy(),
+    }
+    if not np.isfinite(x.to_numpy()).all():
+        raise ValueError('Nonfinite features.')
+    if np.any(sum(masks.values()) > 1):
+        raise ValueError('Overlapping splits.')
+    fixtures = partner.load_openfootball(str(root / 'data/raw/worldcup_2026.json'))
+    stages = align_world_cup(df[masks['test']], fixtures)
+    identity = ['date', 'home_team', 'away_team', 'tournament']
+    active = df[df.date >= partner.TRAIN_START]
+    appearances = pd.concat([active[['date', 'home_team']].rename(columns={'home_team': 'team'}),
+                             active[['date', 'away_team']].rename(columns={'away_team': 'team'})])
+    audit = {
+        'source_files': records, 'partner_sha256': PARTNER_SHA256,
+        'scored_rows': len(df), 'split_counts': {k: int(v.sum()) for k, v in masks.items()},
+        'final_training_matches': int((masks['train'] | masks['validation']).sum()),
+        'world_cup_crosscheck': {'matched': 104, 'score_mismatches': 0, 'group': 72, 'knockout': 32},
+        'duplicate_identity_rows_retained': int(df.duplicated(identity, keep=False).sum()),
+        'same_team_date_groups_since_1990': int((appearances.groupby(['date', 'team']).size() > 1).sum()),
+        'timing': 'Rolling pre-match features; previous test outcomes update later features; fitted weights stay fixed.',
+        'same_day_policy': 'Stable source order, exactly as in partner code; no kickoff-time information.',
+    }
+    return df, x, y, neutral, masks, stages, audit
+
+
+def hypothetical_features(team_a, team_b, date, neutral=True, root=ROOT):
+    date = pd.Timestamp(date)
+    if date < partner.TEST_START:
+        raise ValueError('The final model is trained through 2026-06-10; choose a later date.')
+    df = partner.load_results(root / 'data/raw/results.csv')
+    a, b = partner.team_name(team_a), partner.team_name(team_b)
+    history = df[df.date < date].copy()
+    known = set(history.home_team) | set(history.away_team)
+    if a == b or a not in known or b not in known:
+        raise ValueError('Choose two distinct teams with historical records.')
+    query = pd.DataFrame([dict(date=date, home_team=a, away_team=b, home_score=0,
+                              away_score=0, tournament='FIFA World Cup', neutral=neutral)])
+    x, _, _ = partner.build_features(pd.concat([history, query], ignore_index=True))
+    return x.tail(1), {'team1': a, 'team2': b, 'date': str(date.date()), 'neutral': neutral,
+                       'history_latest': str(history.date.max().date()),
+                       'note': 'Hypothetical matchup using the pinned snapshot; excludes all same-day games.'}

@@ -1,19 +1,9 @@
 {
-  "source_files_verified": 14,
-  "notebook_code_cells_executed": 7,
-  "unit_tests_passed": 6,
-  "replays": {
-    "2018": {
-      "predictions_reproduced": 48,
-      "metrics_reproduced": true
-    },
-    "2022": {
-      "predictions_reproduced": 48,
-      "metrics_reproduced": true
-    },
-    "2026": {
-      "predictions_reproduced": 72,
-      "metrics_reproduced": true
-    }
-  }
+  "unit_tests_passed": 9,
+  "notebook_code_cells_executed": 6,
+  "saved_probability_and_interval_reproduction_max_difference": 1.1102230246251565e-16,
+  "verified_source_files": 14,
+  "partner_sha256": "2aadeaa4b26502d9d74014b5b1cf092d09d91bc23c62be002bc5237d83308af6",
+  "partner_source_unchanged": true,
+  "comparison_matches_verified": 104
 }

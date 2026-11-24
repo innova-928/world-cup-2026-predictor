@@ -1,88 +1,55 @@
-# Model 1: mathematical and experimental specification
+# Model 1: method and alignment
 
-## Research question
+## What is shared
 
-Can a Bayesian model use pre-tournament team information to estimate World Cup group-stage outcomes, while expressing uncertainty about its predicted probabilities?
+The adapter imports the partner's unmodified `load_results`, `build_features`, `mirror`, `augment`, `Standardizer`, `score` and `ece`. Labels, feature order, initial Elo, venue bonus, goal-margin multiplier, tournament-specific K factors, last-ten-match form windows and stable chronological ordering therefore match the MLP. Dates and row counts are documented in README.md and reports/study_protocol.json.
 
-This model independently produces the final outcome probabilities. A future MLP would independently solve the same task; Model 1 is not an upstream feature generator for Model 2.
+`home_exp` and `away_exp` are the fractions of ten available recent matches, not career experience. `is_home` is one for a non-neutral venue. Elo updates use a 100-point home bonus, with K=60 for World Cup, 50 for continental tournaments, 40 for qualifiers/nations leagues, 30 for other matches and 20 for friendlies. History warms up from 1872 with initial Elo 1500. The exact implementation is the source of truth.
 
-## Inputs and preparation
+The same original observations are used for training and evaluation. The same scaler is fitted on original training rows plus neutral mirrored copies. The MLP trains on the augmented rows; Bayesian Model 1 does not treat deterministic mirrored copies as new independent evidence. This distinction preserves posterior uncertainty rather than doubling the information from neutral matches.
 
-The five signed predictors are Team A minus Team B:
+## Likelihood and priors
 
-| Feature | Definition |
-|---|---|
-| Elo difference | Ratings initialized at 1500 using international matches from 1960; K=24; 60-point nominal home adjustment at non-neutral venues |
-| Recent points difference | Mean points over the last ten recorded matches: win=3, draw=1, loss=0; at least five matches required |
-| Recent goal-balance difference | Mean goals scored minus conceded over the same recent window |
-| Rest-days difference | Days since the last recorded match at the tournament cutoff, capped at 60 |
-| Host difference | Whether A is a tournament host minus whether B is a host; all 2026 co-hosts qualify |
+Let x contain the 21 standardized features and an intercept, and W be a 22-by-2 coefficient matrix. For the original match orientation:
 
-The settings are modeling assumptions fixed before running this rebuild, not optimized using evaluation results. Elo is a deterministic input rating, not a second Bayesian or time-series model. Same-day Elo updates are batched. Recent statistics include both home and away appearances; identical-date ties are processed in deterministic source-key order.
-
-Each tournament uses only matches strictly before its first game. Team states remain fixed throughout that tournament. A player's injury or a result from an earlier group-stage game therefore cannot enter the features.
-
-For each training fold, divide each feature by its training root-mean-square value. A zero RMS is replaced by one. Do not center: preserving the sign change under team swapping is part of the model. Scaling is never refitted on evaluation rows.
-
-Normalize historical successor names to align sources (for example West Germany to Germany, Soviet Union to Russia, and Yugoslavia to Serbia). This is a source-alignment assumption, not a political equivalence claim. Exact duplicate match records are collapsed; all members of a contradictory match-identity group are excluded. Exclusion counts and cutoffs are recorded in the audit.
-
-## Likelihood
-
-Let x be the five-dimensional scaled difference vector, beta the five win coefficients, a the draw intercept, and g the draw coefficient for the absolute scaled Elo gap. Define:
-
-```text
-s = beta · x
-d = a + g * abs(x_elo)
-
-[p(A wins), p(draw), p(B wins)] = softmax([s, d, -s])
-y_i ~ Categorical(p_i)
+```
+logits = [x @ W[:, 0], 0, x @ W[:, 1]]
+p = softmax(logits)
+y ~ Categorical(p)
 ```
 
-There are **seven parameters**. With A and B exchanged, x becomes -x: the two win probabilities exchange, while the draw probability stays the same. This property holds for each posterior draw, not only on average. Each training match contributes exactly one likelihood observation; there is no mirrored pseudo-replication.
+Draw is the reference class. There are 44 parameters. Each standardized slope has an independent Normal(0,1) prior; the two intercepts have independent Normal(0,1.5) priors. Values denote standard deviations. The priors are fixed rather than selected using validation or test scores. A proper Gaussian prior makes the Hessian positive definite despite one-hot/intercept redundancy.
 
-Positive beta_j increases the A-versus-B log odds as x_j increases; the log-odds contrast is `2 * beta · x`. The draw slope describes how the draw logit changes with absolute Elo gap. The full draw probability also depends on both win logits. Coefficients represent conditional associations, not causal effects.
+The MAP minimizes the sum of categorical negative log likelihoods plus Gaussian negative log prior. Analytic derivatives are used by SciPy's trust-exact optimizer. The posterior approximation is Normal(MAP, inverse Hessian of negative log posterior). We draw 4,096 coefficient samples with seed 4420 and average their probabilities. Saved diagnostics include gradient convergence and the smallest Hessian eigenvalue.
 
-## Priors and inference
+This is a Bayesian categorical regression with a **Laplace approximation**, not MCMC, a hierarchical team-strength model or a Poisson goals model. Approximation quality and prior choice remain limitations. Posterior intervals only reflect uncertainty represented by this model.
 
-Independent priors (second Normal argument is standard deviation):
+## Neutral-venue prediction
 
-```text
-beta_j ~ Normal(0, 1), j = 1,...,5
-a      ~ Normal(0, 1.5)
-g      ~ Normal(0, 1)
-```
+For each posterior draw, neutral-match probabilities are averaged with the swapped-team probabilities reversed into the original label order. The same averaging policy is used by the partner MLP at inference. This guarantees Team 1 / Team 2 symmetry for neutral predictions. It is a prediction-time symmetrization; the categorical likelihood above uses original observations. Non-neutral matches retain their original home-team orientation.
 
-Bayes' rule gives `p(theta | X, y) proportional to p(y | X, theta) p(theta)`. The implementation minimizes negative log likelihood plus the negative log prior. It computes an analytic gradient and Hessian; tests compare both against finite differences.
+The reported probability is the posterior sample mean; q05 and q95 are equal-tail 90% intervals for the symmetrized conditional probability. These are not prediction intervals for scorelines or a guarantee that outcomes will fall inside an interval. Their endpoints need not sum to one across classes.
 
-At the posterior mode theta_hat, let H be the Hessian of the negative log posterior. The Laplace approximation is:
+## Validation, final fit and testing
 
-```text
-p(theta | X, y) approximately Normal(theta_hat, inverse(H))
-```
+The validation model fits training matches only. The final model refits training plus validation matches, then predicts all 104 test matches with fixed weights and scaler. Model 1 has no hyperparameter grid. The partner MLP uses six architecture/regularization combinations, early stopping on validation, five seeds and final refits using the selected epochs.
 
-The mode must have maximum absolute gradient at most 1e-5 and a positive-definite Hessian. The code records the optimizer status, gradient, Hessian minimum eigenvalue, and condition number. It draws 4,096 coefficient vectors from the approximate Gaussian with seed 4420.
+Both pipelines are **rolling pre-match**: a match's own result cannot enter its features, but completed earlier test matches update Elo and form for later test fixtures. Thus this experiment is not a forecast of the entire tournament made on June 10. It also does not forecast knockout participants before they qualify; it conditions on the actual matchup.
 
-Prediction is the mean of `p(y_new | x_new, theta)` across draws. The 5th and 95th percentiles yield a 90% equal-tail credible interval for each conditional probability. The mean is not required to be the midpoint of the interval, and interval endpoints across classes are not required to sum to one. Every sampled probability vector does sum to one.
+The target is the recorded result after extra time, if any, and before penalties. OpenFootball's extra-time score is used when available; otherwise its full-time score is used. A match decided on penalties remains a draw in the three-class target. It does not predict which team advances.
 
-This is approximate Bayesian inference, not MCMC. R-hat and MCMC effective sample size do not apply. The intervals are conditional on fixed priors, feature construction, and the Laplace approximation. They omit uncertainty in Elo estimation, data corrections, and model specification.
+## Metrics and interpretation
 
-## Evaluation and checks
+Accuracy uses the largest probability. Macro-F1 gives equal weight to each class; draw recall exposes models that never select draws. Log loss is mean negative log probability of the observed class. Multiclass Brier is the mean sum of three squared probability errors. RPS is the mean of squared cumulative probability errors at the first two ordered class boundaries, divided by two. Top-label ECE uses the partner's ten-bin definition and is only a descriptive calibration measure.
 
-- Fit on 1986–2014; evaluate 2018 as a development replay.
-- Refit on 1986–2018; evaluate 2022.
-- Refit on 1986–2022; evaluate 2026.
-- Use no hyperparameter search in this version. Reusing outcomes previously seen in an earlier project means the study remains exploratory, even though the new pipeline enforces chronological splits.
-- Primary metric: Log Loss. Secondary metrics: Accuracy, Macro-F1, draw recall, and multiclass Brier Score (sum over classes, then mean over matches; range 0–2).
-- Reference: training draw frequency, with the remaining mass split evenly between A/B wins.
-- Prior predictive check: measure how often priors imply probability above 0.95 on training inputs, and summarize their average class probabilities.
-- Posterior predictive check: for each coefficient draw, sample one outcome per evaluation match and compare replicated class counts with observed counts. These diagnostics do not tune or refit the model.
-- Calibration figures use four approximately equal-size bins and are descriptive only because evaluation samples are small.
+The comparison runs the original MLP on the exact pinned raw inputs, verifies identical row identities, scores, stage and actual labels, and joins its reported metrics with Model 1. A paired 20,000-replicate bootstrap estimates a descriptive interval for Bayesian-minus-MLP mean test RPS. Its IID match assumption ignores repeated-team/tournament dependence; it cannot establish equivalence. Training-seed variability also is not the uncertainty of a paired test-set performance difference.
 
-Comparing future models requires identical outcome definitions, information cutoffs, and evaluation matches. Extra MLP tuning must use development data and be reported transparently; the already viewed 2022/2026 replays cannot be described as fresh untouched tests.
+## Known limitations retained or addressed
 
-## Sources
-
-- [Stan reference manual: Laplace approximation](https://mc-stan.org/docs/reference-manual/laplace.html). The mathematical approach is used here; Stan is not a project dependency.
-- [SciPy optimize.minimize](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html). The implementation uses the trust-exact optimizer with analytic derivatives.
-- [International Football Results](https://github.com/martj42/international_results).
-- [OpenFootball World Cup](https://github.com/openfootball/worldcup.json).
+- Source duplicate match identities and repeated team/date records are retained to match the partner. The audit records their counts. Stable source order is not a substitute for kickoff times when a team has multiple records on one date.
+- The partner validates/early-stops using raw, unsymmetrized probabilities, while final evaluation symmetrizes neutral predictions. Its source is kept unchanged to reproduce the current experiment; a future jointly revised protocol should align selection with inference.
+- Our cross-check fails on missing, ambiguous, reused or score-mismatched fixtures; the original partner script only warns. The pinned snapshot passes all 104 checks.
+- The test is small and was already examined before this alignment. Results are retrospective/exploratory, not a pristine prospective holdout. No test-driven threshold or architecture tuning was added.
+- Both classifiers have zero test draw recall with argmax. This does not mean their assigned draw probabilities are zero; it does limit claims about three-class classification.
+- Do not infer strong calibration from a single ECE. Small samples, bin choice, model misspecification and distribution shift matter.
+- Raw partner-generated table1.csv still calls Model 1 hierarchical and contains placeholders. Use the corrected combined reports/table1.csv and COMPARISON.md for the project.

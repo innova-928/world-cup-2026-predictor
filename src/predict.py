@@ -1,30 +1,24 @@
-"""Predict a hypothetical pairing using frozen pre-tournament information."""
+"""Predict a dated hypothetical matchup from the preserved data snapshot."""
 import argparse
 import json
-
-import pandas as pd
-
 from .bayesian import BayesianOutcomeModel
-from .data import ROOT, LABELS, matchup, team_name
+from .data import ROOT, LABELS, hypothetical_features, verify_sources
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--team-a', required=True)
-    parser.add_argument('--team-b', required=True)
-    parser.add_argument('--year', choices=[2018, 2022, 2026], type=int, default=2026)
-    args = parser.parse_args()
-    model = BayesianOutcomeModel.load(ROOT / f'models/bayesian_{args.year}.npz')
-    context = json.loads((ROOT / f'models/context_{args.year}.json').read_text(encoding='utf-8'))
-    frame = pd.DataFrame([matchup(context['states'], args.team_a, args.team_b, context['hosts'])])
-    mean, low, high = model.predict(frame)
-    output = {'model': 'Bayesian multinomial logistic regression (Laplace posterior)',
-              'team_a': team_name(args.team_a), 'team_b': team_name(args.team_b),
-              'cutoff_exclusive': context['cutoff'], 'scope': 'Hypothetical group-stage pairing; not a live forecast',
-              'prediction': LABELS[int(mean[0].argmax())],
-              'probabilities': {label: {'mean': float(mean[0, i]), 'lower_90': float(low[0, i]),
-                                         'upper_90': float(high[0, i])} for i, label in enumerate(LABELS)}}
-    print(json.dumps(output, indent=2))
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--team-a', required=True)
+    ap.add_argument('--team-b', required=True)
+    ap.add_argument('--date', required=True, help='YYYY-MM-DD, no earlier than 2026-06-11')
+    ap.add_argument('--home', action='store_true', help='Team A has home advantage; default is neutral')
+    args = ap.parse_args()
+    verify_sources()
+    x, metadata = hypothetical_features(args.team_a, args.team_b, args.date, neutral=not args.home)
+    model = BayesianOutcomeModel.load(ROOT / 'models/bayesian_test.npz')
+    p, lo, hi = model.predict(x, [not args.home])
+    metadata['probabilities'] = {label: {'mean': float(p[0, k]), 'q05': float(lo[0, k]), 'q95': float(hi[0, k])}
+                                 for k, label in enumerate(LABELS)}
+    print(json.dumps(metadata, indent=2))
 
 
 if __name__ == '__main__':

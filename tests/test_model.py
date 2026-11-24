@@ -1,121 +1,120 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
-from scipy.special import softmax
-
-from src.bayesian import BayesianOutcomeModel, design, objective
-from src.data import FEATURES, LABELS, snapshot, matchup, read_history, read_world_cup
+from scipy.optimize._numdiff import approx_derivative
+from src.bayesian import BayesianOutcomeModel, objective
+from src.data import ROOT, FEATURES, build, align_world_cup, partner
 from src.train import evaluate
 
 
-def synthetic_training(n=250):
-    rng = np.random.default_rng(12)
-    x = rng.normal(size=(n, 5))
-    logits = np.column_stack([1.5 * x[:, 0], np.full(n, -.4), -1.5 * x[:, 0]])
-    probabilities = softmax(logits, axis=1)
-    y = (rng.random(n)[:, None] > probabilities.cumsum(axis=1)).sum(axis=1)
-    frame = pd.DataFrame(x, columns=FEATURES)
-    frame['target'] = np.array(LABELS)[y]
-    return frame
+def synthetic(n=180):
+    rng = np.random.default_rng(97)
+    frame = pd.DataFrame(rng.normal(size=(n, len(FEATURES))), columns=FEATURES)
+    neutral = np.arange(n) % 3 != 0
+    frame['is_home'] = (~neutral).astype(float)
+    y = rng.integers(0, 3, n)
+    return frame, y, neutral
 
 
 class BayesianTests(unittest.TestCase):
-    def test_analytic_derivatives_against_finite_differences(self):
-        rng = np.random.default_rng(4)
-        z = design(rng.normal(size=(15, 5)))
-        theta, y, precision = rng.normal(size=7), np.arange(15) % 3, np.ones(7)
-        _, gradient, hessian = objective(theta, z, y, precision)
-        step = 1e-5
-        numeric_gradient, numeric_hessian = np.zeros(7), np.zeros((7, 7))
-        for i in range(7):
-            offset = np.eye(7)[i] * step
-            plus = objective(theta + offset, z, y, precision)
-            minus = objective(theta - offset, z, y, precision)
-            numeric_gradient[i] = (plus[0] - minus[0]) / (2 * step)
-            numeric_hessian[:, i] = (plus[1] - minus[1]) / (2 * step)
-        np.testing.assert_allclose(gradient, numeric_gradient, atol=1e-7)
-        np.testing.assert_allclose(hessian, numeric_hessian, atol=1e-7)
+    @classmethod
+    def setUpClass(cls):
+        cls.x, cls.y, cls.neutral = synthetic()
+        cls.model = BayesianOutcomeModel(draws=256).fit(cls.x, cls.y, cls.neutral)
 
-    def test_posterior_learning_uncertainty_symmetry_and_serialization(self):
-        frame = synthetic_training()
-        model = BayesianOutcomeModel(draws=1024).fit(frame)
-        self.assertGreater(model.mode[0], .5)
-        self.assertGreater(np.linalg.eigvalsh(model.covariance).min(), 0)
-        mean, lower, upper = model.predict(frame)
-        reverse = model.predict(-frame[FEATURES])
-        for forward, swapped in zip((mean, lower, upper), reverse):
-            np.testing.assert_allclose(forward, swapped[:, [2, 1, 0]], atol=1e-12)
-        np.testing.assert_allclose(mean.sum(axis=1), 1)
-        self.assertTrue(np.isfinite(mean).all())
-        self.assertTrue((mean >= 0).all())
-        self.assertTrue((upper > lower).all())
-        self.assertTrue(((lower >= 0) & (upper <= 1)).all())
-        self.assertLess(evaluate(frame.target, mean)['log_loss'], np.log(3))
-        original_scale = model.scale.copy()
-        model.predict(frame.assign(**{FEATURES[0]: frame[FEATURES[0]] * 1000}))
-        np.testing.assert_array_equal(model.scale, original_scale)
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / 'model.npz'
-            model.save(path)
-            loaded = BayesianOutcomeModel.load(path)
-            np.testing.assert_array_equal(mean, loaded.predict(frame)[0])
+    def test_likelihood_derivatives(self):
+        rng = np.random.default_rng(3)
+        x = rng.normal(size=(25, 5))
+        y = rng.integers(0, 3, 25)
+        theta = rng.normal(size=10)
+        precision = rng.uniform(.5, 2, 10)
+        gradient = approx_derivative(lambda t: objective(t, x, y, precision)[0], theta).ravel()
+        hessian = approx_derivative(lambda t: objective(t, x, y, precision)[1], theta)
+        np.testing.assert_allclose(objective(theta, x, y, precision)[1], gradient, rtol=1e-6, atol=1e-7)
+        np.testing.assert_allclose(objective(theta, x, y, precision, True), hessian, rtol=1e-6, atol=1e-7)
 
-    def test_label_order_is_not_assumed_alphabetical(self):
-        probabilities = np.array([[.8, .1, .1], [.1, .8, .1], [.1, .1, .8]])
-        scores = evaluate(LABELS, probabilities)
-        self.assertAlmostEqual(scores['accuracy'], 1)
-        self.assertAlmostEqual(scores['log_loss'], -np.log(.8))
-        self.assertAlmostEqual(scores['draw_recall'], 1)
+    def test_scaler_parity_and_likelihood_count(self):
+        aug, _ = partner.augment(self.x, self.y, self.neutral)
+        std = partner.Standardizer().fit(aug)
+        np.testing.assert_array_equal(self.model.mean, std.mu)
+        np.testing.assert_array_equal(self.model.scale, std.sd)
+        self.assertEqual(self.model.diagnostics['likelihood_observations'], len(self.y))
+        self.assertEqual(self.model.diagnostics['scaler_rows_including_mirrors'], len(aug))
 
+    def test_neutral_symmetry_per_posterior_draw(self):
+        x = self.x.iloc[:12]
+        mirrored, _ = partner.mirror(x)
+        p = self.model.samples(x, np.ones(len(x), bool))
+        pm = self.model.samples(mirrored, np.ones(len(x), bool))
+        np.testing.assert_allclose(p, pm[:, :, ::-1], atol=1e-14)
+        np.testing.assert_allclose(p.sum(axis=2), 1, atol=1e-14)
 
-class DataTests(unittest.TestCase):
-    def history(self):
-        return pd.DataFrame([{'date': pd.Timestamp(f'2020-01-{day:02}'), 'home_team': 'A', 'away_team': 'B',
-                              'home_score': day % 3, 'away_score': 1, 'neutral': True, 'tournament': 'Friendly'}
-                             for day in range(1, 12)])
+    def test_non_neutral_uses_original_orientation(self):
+        x = self.x.iloc[:12]
+        p = self.model.samples(x, np.zeros(len(x), bool))
+        raw = self.model._probabilities(self.model.standardized(x), self.model.posterior)
+        np.testing.assert_array_equal(p, raw)
 
-    def test_cutoff_excludes_opening_day_and_future(self):
-        history = self.history()
-        before, audit = snapshot(history, '2020-01-09')
-        history.loc[history.date >= '2020-01-09', ['home_score', 'away_score']] = [100, 0]
-        after, _ = snapshot(history, '2020-01-09')
-        self.assertEqual(before, after)
-        self.assertEqual(audit['latest_history_date'], '2020-01-08')
-        forward, reverse = matchup(before, 'A', 'B', ['A']), matchup(before, 'B', 'A', ['A'])
-        for feature in FEATURES:
-            self.assertEqual(forward[feature], -reverse[feature])
-        with self.assertRaises(ValueError):
-            matchup(before, 'A', 'A', [])
-        with self.assertRaises(ValueError):
-            matchup(before, 'A', 'Unknown', [])
+    def test_save_load_and_batched_prediction(self):
+        x, n = self.x.iloc[:13], self.neutral[:13]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'model.npz'
+            self.model.save(path)
+            restored = BayesianOutcomeModel.load(path)
+            for a, b in zip(self.model.predict(x, n, 4), restored.predict(x, n, 13)):
+                np.testing.assert_allclose(a, b, atol=1e-14)
+        mean, lo, hi = self.model.predict(x, n)
+        self.assertTrue(np.all(hi >= lo))
+        self.assertTrue(np.all((mean >= 0) & (mean <= 1)))
+        self.assertGreater(float(np.max(hi-lo)), .01)
 
-    def test_conflicting_results_are_excluded_and_recent_window_is_ten(self):
-        history = self.history()
-        state, _ = snapshot(history, '2020-01-12')
-        self.assertEqual(state['A']['recent_matches'], 10)
-        self.assertEqual(state['B']['recent_matches'], 10)
-        duplicate = history.iloc[[0]].assign(home_score=99)
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / 'history.csv'
-            pd.concat([history, duplicate]).to_csv(path, index=False)
-            cleaned, audit = read_history(path)
-        self.assertEqual(len(cleaned), 10)
-        self.assertEqual(audit['ambiguous_rows_excluded'], 2)
+    def test_pre_match_feature_timing(self):
+        frame = pd.DataFrame({'date': pd.to_datetime(['2020-01-01', '2020-01-10', '2020-01-20']),
+                              'home_team': ['A']*3, 'away_team': ['B']*3,
+                              'home_score': [1, 0, 2], 'away_score': [0, 1, 2],
+                              'tournament': ['Friendly']*3, 'neutral': [True]*3})
+        original, _, _ = partner.build_features(frame)
+        changed = frame.copy()
+        changed.loc[1, 'home_score'] = 8
+        modified, _, _ = partner.build_features(changed)
+        np.testing.assert_array_equal(original.iloc[:2], modified.iloc[:2])
+        self.assertFalse(np.array_equal(original.iloc[2], modified.iloc[2]))
 
-    def test_world_cup_uses_group_stage_and_regulation_scores(self):
-        fixtures = [{'date': '2022-11-20', 'team1': f'A{i}', 'team2': f'B{i}', 'group': 'Group A',
-                     'score': {'ft': [1, 1], 'et': [2, 1]}} for i in range(48)]
-        fixtures.append({'date': '2022-12-18', 'team1': 'X', 'team2': 'Y', 'score': {'ft': [1, 0]}})
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / 'worldcup.json'
-            path.write_text(json.dumps({'matches': fixtures}), encoding='utf-8')
-            frame = read_world_cup(path, 2022)
-        self.assertEqual(len(frame), 48)
-        self.assertEqual(set(frame.target), {'Draw'})
+    def test_metrics_match_partner(self):
+        p = np.array([[.6, .3, .1], [.3, .5, .2], [.2, .3, .5]])
+        y = np.array([0, 1, 2])
+        ours = evaluate(p, y)
+        self.assertEqual(ours['accuracy'], 1)
+        self.assertEqual(ours['draw_recall'], 1)
+        for key, value in partner.score(p, y).items():
+            self.assertEqual(ours[key], value)
+        expected_rps = np.mean([(.4**2+.1**2)/2, (.3**2+.2**2)/2, (.2**2+.5**2)/2])
+        self.assertAlmostEqual(ours['rps'], expected_rps)
+
+    def test_target_uses_extra_time_before_penalties(self):
+        import json
+        fixture = {'matches': [{'date': '2026-07-01', 'team1': 'A', 'team2': 'B',
+                                'score': {'ft': [1, 1], 'et': [2, 1], 'p': [3, 5]}}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'fixture.json'
+            path.write_text(json.dumps(fixture), encoding='utf-8')
+            row = partner.load_openfootball(str(path)).iloc[0]
+            self.assertEqual((row.score1, row.score2), (2, 1))
+
+    @unittest.skipUnless((ROOT / 'data/raw/results.csv').exists(), 'Run src.download for pinned data integration check')
+    def test_pinned_data_alignment(self):
+        df, x, y, neutral, masks, stages, audit = build()
+        self.assertEqual(audit['split_counts'], {'train': 27753, 'validation': 4598, 'test': 104})
+        self.assertEqual(list(x.columns), FEATURES)
+        self.assertEqual(len(FEATURES), 21)
+        self.assertEqual((stages == 'group').sum(), 72)
+        test = df[masks['test']].copy()
+        fixtures = partner.load_openfootball(str(ROOT / 'data/raw/worldcup_2026.json'))
+        test.iloc[0, test.columns.get_loc('home_score')] += 1
+        with self.assertRaisesRegex(ValueError, 'Score mismatch'):
+            align_world_cup(test, fixtures)
 
 
 if __name__ == '__main__':

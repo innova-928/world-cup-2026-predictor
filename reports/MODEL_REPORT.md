@@ -1,54 +1,24 @@
-# Model 1: Bayesian Modeling — executed results
+# Bayesian Model 1: aligned experiment
 
-This independent rebuild uses Bayesian multinomial logistic regression. Model 2 is not implemented.
+Model 1 is a Bayesian multinomial logistic classifier with a Laplace posterior approximation.
+It is not a hierarchical Poisson score model and does not use MCMC.
 
-**Scope:** men's World Cup group-stage results after 90 minutes plus stoppage time.
-**Study status:** retrospective exploratory analysis. Earlier project results for 2022 and 2026 were already viewed; these are not newly untouched tests or pre-event forecasts.
-
-| Replay | Training matches | Evaluation matches | Accuracy | Macro-F1 | Draw recall | Log loss | Reference log loss |
+| Split | n | Accuracy | Log loss | Brier | RPS | Macro-F1 | Draw recall |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 2018 | 348 | 48 | 60.4% | 0.443 | 0.0% | 0.936 | 1.061 |
-| 2022 | 396 | 48 | 41.7% | 0.303 | 0.0% | 1.114 | 1.066 |
-| 2026 | 444 | 72 | 58.3% | 0.452 | 0.0% | 0.887 | 1.094 |
+| validation | 4598 | 60.18% | 0.8713 | 0.5121 | 0.1705 | 0.4489 | 1.14% |
+| test | 104 | 65.38% | 0.8486 | 0.4948 | 0.1581 | 0.4908 | 0.00% |
+| test: group stage | 72 | 59.72% | 0.9023 | 0.5360 | 0.1648 | 0.4607 | 0.00% |
+| test: knockout stage | 32 | 78.12% | 0.7279 | 0.4019 | 0.1429 | 0.5534 | 0.00% |
 
-## What the results show
+The test covers 72 group and 32 knockout matches. Scores include extra time but exclude penalty shootouts.
+Features update before each match using previous results; model weights remain fixed after the pre-tournament refit.
+These are retrospective rolling predictions, not forecasts made before the tournament.
 
-- 2018: model log loss is lower (better) than the training-frequency reference; draw recall is 0.0%.
-- 2022: model log loss is higher (worse) than the training-frequency reference; draw recall is 0.0%.
-- 2026: model log loss is lower (better) than the training-frequency reference; draw recall is 0.0%.
+Accuracy does not measure probability quality. RPS, log loss and Brier are lower-is-better scores.
+Check the draw recall, calibration plot and the paired comparison before making claims of superiority.
+Probability intervals describe parameter uncertainty under the approximate posterior, not all sources of uncertainty.
 
-The reference estimates the training draw rate and divides remaining mass equally between A and B. It is a non-ML benchmark, not a second course model.
-
-## What is Bayesian here?
-- Normal priors are specified for all seven coefficients. A categorical likelihood uses one observation per match.
-- The posterior mode and analytic Hessian define a Gaussian Laplace approximation. Predictions average 4,096 draws from that approximate posterior.
-- This is not MCMC. There are no MCMC chains, R-hat values, or effective sample sizes to report. Mode gradients and Hessian diagnostics are saved instead.
-- A 90% probability interval describes parameter uncertainty conditional on this model, prior, and data; it is not a guarantee about the match outcome.
-
-## Design and interpretation
-- Team A/B swapping exactly exchanges win probabilities and preserves draw probability for every posterior draw.
-- Five signed features enter the win logit. The draw logit has an intercept and an absolute Elo-gap term.
-- Features are scaled using training-only root-mean-square values, without centering. No duplicated or mirrored matches inflate the Bayesian likelihood.
-- Priors, feature settings, and posterior sample count were fixed before this version ran. 2018 is a development replay; no hyperparameter search was performed.
-- Each fit uses only earlier tournaments. Features stay frozen before the opening date of each tournament.
-
-## Limitations
-- Only a few hundred labeled World Cup matches are available; evaluation samples are small and matches are not fully independent.
-- The Gaussian posterior approximation may miss skew or tail behavior. The optimizer diagnostics do not prove approximation accuracy; MCMC cross-checking would be future work.
-- Intervals omit uncertainty in the constructed Elo/form features, source errors, and model specification.
-- Historical international scores can include extra time but exclude shootouts. They are only historical inputs; supervised labels come from group-stage regulation scores.
-- The preserved community datasets are not certified FIFA feeds. Post-event corrections may exist in the snapshot.
-- Historical successor-team names are aligned by a documented convention; this is an approximation.
-- No player lineups, injuries, betting odds, or knockout-advancement predictions are included.
-- A/B nominal labels and tournament-host status do not describe exact stadium home advantage.
-
-## Outputs
-- `metrics.json`: complete class metrics, posterior predictive checks, and numerical diagnostics.
-- `predictions_YEAR.csv`: probabilities and 90% intervals, without observed scores.
-- `scored_YEAR.csv`: predictions with observed outcomes for retrospective analysis.
-- `posterior_coefficients.csv` and `posterior_coefficients.png`: coefficient uncertainty.
-- `data_audit.json`: raw-file hashes, cleaning counts, and temporal boundaries.
-
-## Method references
-- [Stan reference: Laplace approximation](https://mc-stan.org/docs/reference-manual/laplace.html). The implementation here uses NumPy/SciPy, not Stan.
-- [SciPy minimize](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html).
+Training uses 27,753 matches; validation uses 4,598; final fitting uses 32,351 original observations.
+The scaler matches the MLP augmented training scaler, but mirrored copies are not independent Bayesian observations.
+No prior or model setting was selected by optimizing these test results. The test outcomes had already been viewed.
+Source duplicate identities and same-day source ordering are retained for parity; see data_audit.json and METHOD.md.

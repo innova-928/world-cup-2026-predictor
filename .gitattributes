@@ -2,3 +2,4 @@
 *.png binary
 *.npz binary
 *.zip binary
+partner/wc_mlp.py -text whitespace=cr-at-eol

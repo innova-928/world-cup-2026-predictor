@@ -1,84 +1,74 @@
 # Predicting 2026 FIFA World Cup Match Outcomes
 
-## Model 1 — Bayesian Multinomial Logistic Regression
+## Model 1: Bayesian Modeling, aligned with the partner MLP
 
-This is a fresh, independent implementation under the course category **Bayesian Modeling**. Only the downloaded source data and its provenance were retained from the earlier project. The old estimator, derived features, fitted artifacts, and results are not used by this implementation.
+Model 1 is **Bayesian multinomial logistic regression** with a Gaussian Laplace posterior approximation. Model 2 is the partner's **MLP**, reproduced from an unchanged copy of `wc_mlp.py`. Both estimate Team 1 win / draw / Team 2 win using the same 21 pre-match features and the same chronological splits.
 
-Given two national teams, Model 1 estimates the probabilities of **Team A winning, a draw, and Team B winning** after 90 minutes plus stoppage time in a World Cup group-stage match. It also estimates **90% credible intervals for these probabilities** using a Gaussian approximation to the coefficient posterior.
+This is a **retrospective rolling pre-match evaluation**, developed after the tournament. Earlier results update the features for later games; fitted model weights remain fixed during the test tournament. The target includes extra time when played and excludes penalty shootouts. A knockout match tied before penalties is therefore labeled a draw. These results are not forecasts published before the tournament.
 
-The project was developed after the tournament. Results are **retrospective, exploratory evaluations**, not predictions published before the 2026 World Cup. Earlier project outcomes for 2022 and 2026 were already viewed. Model 2 is not implemented; a future MLP can independently predict the same target for a course-method comparison.
+### Results on the same 104 World Cup matches
+
+| Model | Accuracy | Log loss | Brier | RPS |
+|---|---:|---:|---:|---:|
+| Elo-only logistic baseline | 64.42% | 0.8513 | 0.4999 | 0.1606 |
+| Partner MLP, 5-seed ensemble | 64.42% | 0.8493 | 0.4959 | 0.1583 |
+| Bayesian Model 1 | 65.38% | 0.8486 | 0.4948 | 0.1581 |
+
+Log loss, Brier and RPS are lower-is-better. Bayesian Model 1 gets one more match correct than the MLP ensemble; this small observed difference does not establish reliable superiority. Neither model selects a draw by argmax, despite 24 actual draws. The descriptive paired bootstrap RPS interval spans zero; it also assumes independent matches, which is imperfect for a tournament with repeated teams.
 
 ### Start here
 
-- [Download the complete runnable bundle](https://github.com/innova-928/world-cup-2026-predictor/blob/main/world-cup-bayesian-model-1.zip): source code, preserved raw data, trained models, and reports.
-- [Executed results](reports/MODEL_REPORT.md): measured performance, interpretation, and limitations.
-- [Model explanation](METHOD.md): likelihood, priors, posterior inference, and feature definitions.
-- [Walkthrough notebook](notebooks/model_1_bayesian.ipynb): read the data, load the trained model, inspect uncertainty, and review results.
+- [Complete runnable bundle](https://github.com/innova-928/world-cup-2026-predictor/blob/main/world-cup-bayesian-model-1.zip): preserved data, trained models, source, notebook and reports.
+- [Bayesian results](reports/MODEL_REPORT.md) and [aligned comparison](reports/COMPARISON.md).
+- [Combined results table](reports/table1.csv) and [all metrics](reports/comparison.csv).
+- [Method details and limitations](METHOD.md).
+- [Walkthrough notebook](notebooks/model_1_bayesian.ipynb).
 
-### Run locally
+### Run
 
-Use Python 3.12. From this project directory in Windows PowerShell:
+Use Python 3.12. From this directory:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+# Source-only checkout: restore checksum-pinned raw files (ZIP already includes them).
+.venv\Scripts\python -m src.download
 .venv\Scripts\python -m unittest discover -s tests -v
 .venv\Scripts\python -m src.train
-.venv\Scripts\python -m src.predict --team-a France --team-b Japan
+.venv\Scripts\python -m src.compare
+.venv\Scripts\python -m src.predict --team-a France --team-b Japan --date 2026-06-11
 ```
 
-The complete ZIP contains the raw data and trained artifacts. After installing dependencies, prediction works without retraining or network access. For a source-only checkout with missing data, run `python -m src.download` first. That command restores the exact data revisions and verifies SHA256 checksums. On macOS/Linux, use `.venv/bin/python` in place of `.venv\Scripts\python`.
+On macOS/Linux use `.venv/bin/python`. `src.compare` reruns the full unchanged MLP grid and five seeds; no quick mode is used. For predictable runtime, optionally set `OPENBLAS_NUM_THREADS=1` and `OMP_NUM_THREADS=1` before starting Python. A ZIP user can load the included models without retraining. The prediction example is a hypothetical neutral matchup, using only historical rows before the requested date. `--home` gives Team A home advantage. Dates after the snapshot's last record use stale data, not live updates.
 
-The example pairing is hypothetical, not a claim about the tournament schedule. The default model uses information frozen before June 11, 2026. Use `--year 2018` or `--year 2022` for the corresponding historical model and information cutoff. A/B denote the two selected teams, not home/away status.
+### Shared experiment
 
-### Data sources
+| Partition | Dates / selection | Original matches |
+|---|---|---:|
+| Training | 1990-01-01 through 2021-12-31, all international match types | 27,753 |
+| Validation | 2022-01-01 through 2026-06-10, all international match types | 4,598 |
+| Final refit | Training + validation | 32,351 |
+| Test | 2026 FIFA World Cup, 72 group + 32 knockout matches | 104 |
 
-| Source | Content | Role |
-|---|---|---|
-| [International Football Results](https://github.com/martj42/international_results) | Historical men's national-team match dates, scores, teams, and venue indicators | Construct pre-tournament team-strength and recent-form features |
-| [OpenFootball World Cup](https://github.com/openfootball/worldcup.json) | World Cup fixtures, groups, and scores | Define supervised group-stage matches and observed outcomes |
+Features are Elo difference and level, home advantage, both teams' recent goals for/against, points per game, Elo trend, rest and history-window coverage, plus six tournament-type indicators. Elo and form warm up on all earlier records from 1872. The partner's scaler is fitted only on the relevant training partition plus mirrored neutral matches. Model 1 uses that same scaler but counts each original match once in its Bayesian likelihood; mirrored copies are not extra independent evidence.
 
-These are community-maintained sources, not certified FIFA feeds. Both preserved license files declare CC0. The original snapshot was downloaded on November 16, 2026; the manifest keeps the original download timestamp. Raw-file hashes are checked before every training run. See `data/download_manifest.json` and `data/sources.lock.json` for exact URLs and Git revisions.
+### Data
 
-Historical international scores can include extra time; they exclude shootout goals. Those scores are used only to construct historical features. Training labels use World Cup group-stage regulation results, where extra time is not played. The scope does not include knockout advancement.
+1. [International football results](https://github.com/martj42/international_results): match dates, teams, scores, tournament and neutral-venue status; the shared feature and label source.
+2. [OpenFootball World Cup JSON](https://github.com/openfootball/worldcup.json): an independent 2026 fixture/score cross-check and group/knockout metadata.
 
-### Experiment
+`data/download_manifest.json` pins the exact revisions and SHA256 hashes. All 14 previously downloaded raw files are preserved, although this aligned experiment uses `results.csv` and `worldcup_2026.json`. There are 49,940 scored historical rows in the snapshot through 2026-10-06. Future rows do not change earlier features because the feature pass is chronological. The code requires all 104 test fixtures and final scores to match across sources. No external FIFA ranking table is used; Elo is calculated from the match history.
 
-| Evaluation | Training tournaments | Evaluation role |
-|---|---|---|
-| 2018 | 1986–2014 | Development replay |
-| 2022 | 1986–2018 | Historical evaluation |
-| 2026 | 1986–2022 | Final retrospective replay |
+### Files
 
-Each tournament's features are frozen before its opening match. No in-tournament results update the inputs. Priors and feature settings are fixed; this version performs no hyperparameter search. Feature scaling is fitted separately on each training partition. The class-frequency reference is a simple benchmark, not a second machine-learning model.
+- `src/data.py`: checksum checks, shared features, splits, strict World Cup cross-check and dated query features.
+- `src/bayesian.py`: priors, categorical likelihood, MAP fit, Laplace approximation and posterior prediction.
+- `src/train.py`: validation/final fits, probability intervals, metrics and plots.
+- `src/compare.py`: complete partner run and aligned comparisons.
+- `src/predict.py`: dated hypothetical matchup CLI.
+- `partner/wc_mlp.py`: unchanged reference supplied by Hannah Wimpy and Bowen Zhang; see [provenance](partner/README.md).
+- `models/`: validation and final Bayesian artifacts, included in the ZIP.
+- `reports/`: predictions, uncertainty, coefficients, metrics, diagnostics and comparison tables.
+- `tests/`: analytic derivative, symmetry, serialization, chronology, metric, target and data checks.
 
-### What makes this model Bayesian?
-
-1. Each coefficient has an explicit Normal prior.
-2. Match outcomes have a categorical likelihood with structured softmax probabilities.
-3. The code combines the likelihood and prior to obtain a posterior mode and curvature.
-4. A **Laplace approximation** provides an approximate joint coefficient posterior.
-5. Predictions average 4,096 posterior draws; the 5th and 95th percentiles give probability intervals.
-
-The model is not MCMC, and ordinary regularized logistic regression alone would not produce the posterior predictive integration implemented here. Numerical convergence checks do not establish that the Gaussian approximation perfectly captures the true posterior.
-
-### Project files
-
-| Path | Purpose |
-|---|---|
-| `src/data.py` | Source checksums, cleaning, team-name alignment, fresh feature construction |
-| `src/bayesian.py` | Bayesian likelihood, priors, analytic derivatives, Laplace posterior, safe NPZ serialization |
-| `src/train.py` | Fixed chronological experiment, metrics, uncertainty summaries, plots, report |
-| `src/predict.py` | Command-line probabilities and credible intervals for a pairing |
-| `src/download.py` | Restore exact raw files from the preserved manifest |
-| `tests/test_model.py` | Derivative checks, posterior behavior, team symmetry, serialization, temporal boundaries, labels |
-| `data/processed/matches.csv` | Newly constructed feature table, suitable for a future MLP comparison |
-| `models/bayesian_YEAR.npz` | Coefficient posterior draws and training-only feature scales |
-| `models/context_YEAR.json` | Frozen team states and cutoff for that model |
-| `reports/study_protocol.json` | Settings written before fitting this version |
-| `reports/metrics.json` | Metrics, class results, prior/posterior predictive checks, optimizer diagnostics |
-| `reports/predictions_YEAR.csv` | Probabilities and intervals without observed scores |
-| `reports/scored_YEAR.csv` | Predictions joined to actual outcomes for evaluation |
-| `reports/posterior_coefficients.csv` | Final model's coefficient posterior summary |
-
-Probability intervals describe uncertainty about model probabilities, not a 90% guarantee that the predicted class will occur. Small samples, historical source corrections, approximate inference, and omitted team/player information limit conclusions. See the executed report for observed weaknesses rather than assuming a target accuracy.
+The old group-only, five-feature model and its 2018/2022 results are superseded. Do not mix those numbers with this aligned experiment. Model 1 is not a hierarchical Poisson goals model and does not run MCMC; any partner report describing it that way needs to be updated using METHOD.md.

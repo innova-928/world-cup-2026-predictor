@@ -1,44 +1,42 @@
 {
-  "model": "Bayesian symmetric multinomial logistic regression",
+  "model": "Bayesian multinomial logistic regression",
   "course_category": "Bayesian Modeling",
-  "scope": "World Cup group-stage result after 90 minutes plus stoppage time",
-  "status": "Retrospective exploratory analysis; earlier project test outcomes were already viewed",
-  "training_ends": {
-    "2018": 2014,
-    "2022": 2018,
-    "2026": 2022
-  },
-  "hyperparameter_selection": "None: priors and feature settings are fixed before executing this version",
-  "priors": {
-    "win_coefficients": "independent Normal(0, 1)",
-    "draw_intercept": "Normal(0, 1.5)",
-    "draw_absolute_elo_gap": "Normal(0, 1)",
-    "normal_parameterization": "mean, standard deviation"
-  },
-  "posterior": "Gaussian Laplace approximation around the MAP; 4096 draws; seed 4420",
+  "target": "Team 1 win / draw / Team 2 win, after extra time if played, before penalties",
+  "timing": "Rolling pre-match; earlier match outcomes update later features; no test-set weight refitting",
+  "status": "Retrospective exploratory comparison; these test outcomes were already inspected",
+  "train": "1990-01-01 through 2021-12-31",
+  "validation": "2022-01-01 through 2026-06-10",
+  "test": "All 104 FIFA World Cup matches, 2026-06-11 through 2026-07-19",
+  "final_refit": "Train plus validation; 32351 original matches",
   "features": [
-    "elo_difference",
-    "recent_points_difference",
-    "recent_goal_balance_difference",
-    "rest_days_difference",
-    "host_difference"
+    "elo_diff",
+    "elo_mean",
+    "is_home",
+    "home_gf",
+    "home_ga",
+    "home_ppg",
+    "home_elo_trend",
+    "home_rest",
+    "home_exp",
+    "away_gf",
+    "away_ga",
+    "away_ppg",
+    "away_elo_trend",
+    "away_rest",
+    "away_exp",
+    "cat_world_cup",
+    "cat_continental",
+    "cat_qualifier",
+    "cat_nations_league",
+    "cat_friendly",
+    "cat_other"
   ],
-  "feature_settings": {
-    "history_start": "1960-01-01",
-    "elo_initial": 1500,
-    "elo_k": 24,
-    "non_neutral_home_bonus": 60,
-    "recent_window_matches": 10,
-    "minimum_recent_matches": 5,
-    "rest_days_cap": 60
-  },
-  "primary_metric": "Log Loss",
-  "secondary_metrics": [
-    "Accuracy",
-    "Macro-F1",
-    "Draw Recall",
-    "Multiclass Brier Score"
-  ],
-  "uncertainty": "Equal-tail 90% intervals for conditional probabilities under the approximate posterior",
-  "model_2": "Not implemented; a future MLP may use the same data partitions and source features"
+  "feature_engineering": "Unmodified partner/wc_mlp.py, full history warm-up from 1872",
+  "standardization": "Fit on training rows plus neutral mirrored copies, matching the MLP",
+  "likelihood": "Categorical softmax, draw reference logit zero; each original match counted once",
+  "priors": "Independent Normal(0,1) slopes; Normal(0,1.5) intercepts; fixed, no search",
+  "posterior": "44 parameters; Gaussian Laplace approximation; 4096 samples; seed 4420; not MCMC",
+  "neutral_prediction": "For each posterior sample, average original and reversed swapped-team probabilities",
+  "primary_comparison_metric": "RPS, matching partner; also report log loss, Brier, accuracy, Macro-F1 and draw recall",
+  "intervals": "90% equal-tail approximate posterior intervals for conditional probabilities, not outcome coverage"
 }
