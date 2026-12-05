@@ -2,12 +2,43 @@
 import hashlib
 import json
 import os
+from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import numpy as np
 import pandas as pd
 from .data import ROOT, PARTNER_SHA256, verify_sources
 from .train import PROBABILITY_COLUMNS, evaluate
+
+PARTNER_ARTIFACTS = (
+    'metrics.csv', 'predictions_wc2026.csv', 'run_summary.json',
+    'fig_loss_curves.png', 'fig_calibration_val.png',
+    'fig_confusion_test.png', 'fig_permutation_importance.png',
+)
+
+
+def run_partner(out):
+    """Keep reproducible MLP results without its obsolete report templates."""
+    env = os.environ.copy()
+    env['OPENBLAS_NUM_THREADS'] = env['OMP_NUM_THREADS'] = '1'
+    with tempfile.TemporaryDirectory(prefix='world-cup-mlp-') as directory:
+        command = [sys.executable, str(ROOT / 'partner/wc_mlp.py'),
+                   '--results', str(ROOT / 'data/raw/results.csv'),
+                   '--worldcup', str(ROOT / 'data/raw/worldcup_2026.json'),
+                   '--out', directory, '--seeds', '5']
+        print('Running the full partner MLP grid and five seeds...', flush=True)
+        result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(f'Partner MLP failed (exit {result.returncode}):\n{result.stdout}\n{result.stderr}')
+        artifacts = [Path(directory) / name for name in PARTNER_ARTIFACTS]
+        for path in artifacts:
+            if not path.is_file():
+                raise FileNotFoundError(f'Missing partner result: {path.name}')
+        out.mkdir(parents=True, exist_ok=True)
+        for path in artifacts:
+            shutil.copy2(path, out / path.name)
 
 
 def paired_rps(a, b, y, repetitions=20000):
@@ -29,11 +60,7 @@ def main():
     if not (reports / 'predictions_test.csv').exists():
         raise SystemExit('Run python -m src.train first.')
     out = reports / 'partner_mlp'
-    command = [sys.executable, str(ROOT / 'partner/wc_mlp.py'), '--results', str(ROOT / 'data/raw/results.csv'),
-               '--worldcup', str(ROOT / 'data/raw/worldcup_2026.json'), '--out', str(out), '--seeds', '5']
-    env = os.environ.copy()
-    env['OPENBLAS_NUM_THREADS'] = env['OMP_NUM_THREADS'] = '1'
-    subprocess.run(command, check=True, cwd=ROOT, env=env)
+    run_partner(out)
     bp = pd.read_csv(reports / 'predictions_test.csv')
     mp = pd.read_csv(out / 'predictions_wc2026.csv')
     keys = ['date', 'home_team', 'away_team', 'home_score', 'away_score', 'neutral', 'stage', 'actual']
@@ -60,7 +87,7 @@ def main():
               'Shared teams and tournament dependence limit this interval. A small point difference is not evidence of reliable superiority or equivalence.',
               'Both methods fail to select any draws by argmax in this test set; compare probabilities as well as accuracy.', '',
               'Model 1 is Bayesian multinomial logistic regression with a Laplace approximation, not a hierarchical Poisson model.',
-              'The partner source is unchanged. Its generated table1.csv still has an obsolete hierarchical-model placeholder; use reports/table1.csv instead.',
+              'The partner source is unchanged. Obsolete reference report templates are excluded; reports/table1.csv is the combined project table.',
               'The MLP selects epochs and architecture with unsymmetrized validation probabilities but evaluates symmetrized probabilities. This behavior is retained for reproduction.',
               'The Bayesian scaler uses the same augmented training rows; its likelihood counts each original observation once.',
               'No settings were tuned to beat these test scores; the analysis is retrospective and exploratory.']

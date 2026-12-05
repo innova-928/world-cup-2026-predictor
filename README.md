@@ -57,7 +57,7 @@ Features are Elo difference and level, home advantage, both teams' recent goals 
 1. [International football results](https://github.com/martj42/international_results): match dates, teams, scores, tournament and neutral-venue status; the shared feature and label source.
 2. [OpenFootball World Cup JSON](https://github.com/openfootball/worldcup.json): an independent 2026 fixture/score cross-check and group/knockout metadata.
 
-`data/download_manifest.json` pins the exact revisions and SHA256 hashes. All 14 previously downloaded raw files are preserved, although this aligned experiment uses `results.csv` and `worldcup_2026.json`. There are 49,940 scored historical rows in the snapshot through 2026-10-06. Future rows do not change earlier features because the feature pass is chronological. The code requires all 104 test fixtures and final scores to match across sources. No external FIFA ranking table is used; Elo is calculated from the match history.
+`data/download_manifest.json` pins the exact revisions and SHA256 hashes of the two required inputs, `results.csv` and `worldcup_2026.json`, and their two license files. There are 49,940 scored historical rows in the snapshot through 2026-10-06. Future rows do not change earlier features because the feature pass is chronological. The code requires all 104 test fixtures and final scores to match across sources. No external FIFA ranking table is used; Elo is calculated from the match history.
 
 ### Files
 
@@ -65,10 +65,11 @@ Features are Elo difference and level, home advantage, both teams' recent goals 
 - `src/bayesian.py`: priors, categorical likelihood, MAP fit, Laplace approximation and posterior prediction.
 - `src/train.py`: validation/final fits, probability intervals, metrics and plots.
 - `src/compare.py`: complete partner run and aligned comparisons.
+- `src/download.py`: restore the two pinned inputs and their licenses.
 - `src/predict.py`: dated hypothetical matchup CLI.
 - `partner/wc_mlp.py`: unchanged reference supplied by Hannah Wimpy and Bowen Zhang; see [provenance](partner/README.md).
 - `models/`: validation and final Bayesian artifacts, included in the ZIP.
 - `reports/`: predictions, uncertainty, coefficients, metrics, diagnostics and comparison tables.
 - `tests/`: analytic derivative, symmetry, serialization, chronology, metric, target and data checks.
 
-The old group-only, five-feature model and its 2018/2022 results are superseded. Do not mix those numbers with this aligned experiment. Model 1 is not a hierarchical Poisson goals model and does not run MCMC; any partner report describing it that way needs to be updated using METHOD.md.
+`reports/table1.csv` is the combined project table. The comparison runner retains the MLP's metrics, predictions, run summary and four diagnostic plots; unused reference report templates are discarded. Model 1 uses Bayesian classification with a Laplace approximation; see METHOD.md for its assumptions and limitations.

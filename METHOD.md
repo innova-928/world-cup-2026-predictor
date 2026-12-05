@@ -52,4 +52,4 @@ The comparison runs the original MLP on the exact pinned raw inputs, verifies id
 - The test is small and was already examined before this alignment. Results are retrospective/exploratory, not a pristine prospective holdout. No test-driven threshold or architecture tuning was added.
 - Both classifiers have zero test draw recall with argmax. This does not mean their assigned draw probabilities are zero; it does limit claims about three-class classification.
 - Do not infer strong calibration from a single ECE. Small samples, bin choice, model misspecification and distribution shift matter.
-- Raw partner-generated table1.csv still calls Model 1 hierarchical and contains placeholders. Use the corrected combined reports/table1.csv and COMPARISON.md for the project.
+- The comparison runner excludes obsolete partner report templates, including a hierarchical-model placeholder and a seed-SD-based tie suggestion. Use the combined reports/table1.csv and COMPARISON.md for the project.

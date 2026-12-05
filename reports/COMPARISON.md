@@ -15,7 +15,7 @@ Shared teams and tournament dependence limit this interval. A small point differ
 Both methods fail to select any draws by argmax in this test set; compare probabilities as well as accuracy.
 
 Model 1 is Bayesian multinomial logistic regression with a Laplace approximation, not a hierarchical Poisson model.
-The partner source is unchanged. Its generated table1.csv still has an obsolete hierarchical-model placeholder; use reports/table1.csv instead.
+The partner source is unchanged. Obsolete reference report templates are excluded; reports/table1.csv is the combined project table.
 The MLP selects epochs and architecture with unsymmetrized validation probabilities but evaluates symmetrized probabilities. This behavior is retained for reproduction.
 The Bayesian scaler uses the same augmented training rows; its likelihood counts each original observation once.
 No settings were tuned to beat these test scores; the analysis is retrospective and exploratory.
