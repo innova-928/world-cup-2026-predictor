@@ -80,24 +80,6 @@ def main():
                                            'pandas': pd.__version__, 'scipy': scipy.__version__})]:
         (reports / f'{name}.json').write_text(json.dumps(content, indent=2), encoding='utf-8')
     results = pd.DataFrame(rows)
-    lines = ['# Bayesian Model 1: aligned experiment', '',
-             'Model 1 is a Bayesian multinomial logistic classifier with a Laplace posterior approximation.',
-             'It is not a hierarchical Poisson score model and does not use MCMC.', '',
-             '| Split | n | Accuracy | Log loss | Brier | RPS | Macro-F1 | Draw recall |',
-             '|---|---:|---:|---:|---:|---:|---:|---:|']
-    for r in results.itertuples():
-        lines.append(f'| {r.split} | {r.n} | {r.accuracy:.2%} | {r.log_loss:.4f} | {r.brier:.4f} | {r.rps:.4f} | {r.macro_f1:.4f} | {r.draw_recall:.2%} |')
-    lines += ['', 'The test covers 72 group and 32 knockout matches. Scores include extra time but exclude penalty shootouts.',
-              'Features update before each match using previous results; model weights remain fixed after the pre-tournament refit.',
-              'These are retrospective rolling predictions, not forecasts made before the tournament.', '',
-              'Accuracy does not measure probability quality. RPS, log loss and Brier are lower-is-better scores.',
-              'Check the draw recall, calibration plot and the paired comparison before making claims of superiority.',
-              'Probability intervals describe parameter uncertainty under the approximate posterior, not all sources of uncertainty.', '',
-              'Training uses 27,753 matches; validation uses 4,598; final fitting uses 32,351 original observations.',
-              'The scaler matches the MLP augmented training scaler, but mirrored copies are not independent Bayesian observations.',
-              'No prior or model setting was selected by optimizing these test results. The test outcomes had already been viewed.',
-              'Source duplicate identities and same-day source ordering are retained for parity; see data_audit.json and METHOD.md.']
-    (reports / 'MODEL_REPORT.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     print(results.to_string(index=False), flush=True)
 
 

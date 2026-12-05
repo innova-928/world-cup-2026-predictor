@@ -78,20 +78,6 @@ def main():
     provenance = {'partner_sha256': PARTNER_SHA256, 'source_files': sources, 'seeds': 5, 'quick_mode': False,
                   'matched_test_predictions': len(bp), 'bayesian_test_predictions_sha256': hashlib.sha256((reports / 'predictions_test.csv').read_bytes()).hexdigest()}
     (reports / 'comparison_provenance.json').write_text(json.dumps(provenance, indent=2), encoding='utf-8')
-    lines = ['# Aligned comparison', '',
-             'Same pinned sources, 21 features, chronological splits and 104 rolling pre-match test predictions.', '',
-             '| Model | Test accuracy | Log loss | Brier | RPS |', '|---|---:|---:|---:|---:|']
-    for r in combined[combined.split == 'test'].itertuples():
-        lines.append(f'| {r.model} | {r.accuracy:.2%} | {r.log_loss:.4f} | {r.brier:.4f} | {r.rps:.4f} |')
-    lines += ['', f"Bayesian minus MLP ensemble RPS: {paired['mean_rps_difference']:+.6f}; descriptive paired IID bootstrap 95% interval [{paired['iid_bootstrap_q025']:+.6f}, {paired['iid_bootstrap_q975']:+.6f}].",
-              'Shared teams and tournament dependence limit this interval. A small point difference is not evidence of reliable superiority or equivalence.',
-              'Both methods fail to select any draws by argmax in this test set; compare probabilities as well as accuracy.', '',
-              'Model 1 is Bayesian multinomial logistic regression with a Laplace approximation, not a hierarchical Poisson model.',
-              'The partner source is unchanged. Obsolete reference report templates are excluded; reports/table1.csv is the combined project table.',
-              'The MLP selects epochs and architecture with unsymmetrized validation probabilities but evaluates symmetrized probabilities. This behavior is retained for reproduction.',
-              'The Bayesian scaler uses the same augmented training rows; its likelihood counts each original observation once.',
-              'No settings were tuned to beat these test scores; the analysis is retrospective and exploratory.']
-    (reports / 'COMPARISON.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     table = combined[combined.split.isin(['validation', 'test'])].pivot(index='model', columns='split', values=['accuracy', 'log_loss', 'rps'])
     table.columns = [f'{split}_{metric}' for metric, split in table.columns]
     table.to_csv(reports / 'table1.csv')
